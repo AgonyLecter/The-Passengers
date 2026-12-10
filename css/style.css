@@ -1,0 +1,78 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; touch-action: none; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: #d8d4c8; font-family: "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif; }
+canvas#c { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; display: block; }
+canvas#cine { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; display: none; z-index: 5; }
+.hidden { display: none !important; }
+#hud { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+#walkZone { position: absolute; left: 0; right: 0; bottom: 0; top: 0; pointer-events: auto; }
+#cross { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; transform: translate(-50%, -50%); opacity: 0; transition: opacity .15s; }
+#cross i { position: absolute; width: 12px; height: 2px; background: #f2c21b; box-shadow: 0 0 4px #000; }
+#cross i:nth-child(1) { left: 0; top: 29px } #cross i:nth-child(2) { right: 0; top: 29px }
+#cross i:nth-child(3) { left: 29px; top: 0; width: 2px; height: 12px } #cross i:nth-child(4) { left: 29px; bottom: 0; width: 2px; height: 12px }
+#btnTurn, #btnFire, #btnPause { pointer-events: auto; position: absolute; z-index: 4; border: 0; color: #e8e2cc; background: rgba(10, 12, 10, .45); border: 1px solid rgba(242, 194, 27, .35); font-family: inherit; }
+#btnTurn { left: calc(22px + env(safe-area-inset-left)); bottom: 22px; width: 68px; height: 68px; border-radius: 50%; font-size: 38px; }
+#btnFire { right: calc(26px + env(safe-area-inset-right)); bottom: 26px; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; }
+#btnFire svg { width: 54px; height: 54px; color: #e8e2cc; }
+#btnFire.empty svg { color: #555; } #btnFire.aim { background: rgba(160, 20, 10, .5); border-color: #ff4a2a; }
+#ammo { position: absolute; bottom: 10px; font-size: 10px; letter-spacing: 2px; color: #f2c21b; }
+#btnPause { right: calc(14px + env(safe-area-inset-right)); top: 12px; width: 44px; height: 44px; border-radius: 8px; font-size: 14px; }
+#sub { position: absolute; left: 18%; right: 18%; bottom: 34px; text-align: center; font-size: 17px; line-height: 1.45; color: #f2ecd8; text-shadow: 0 0 6px #000, 0 0 2px #000; min-height: 1em; transition: opacity .4s; }
+#sub .kr { display: block; font-size: 13px; color: #9fb8a8; }
+#hint { position: absolute; left: 0; right: 0; top: 18px; text-align: center; font-size: 13px; letter-spacing: 1px; color: #f2c21b; text-shadow: 0 0 6px #000; opacity: .9; }
+#flash { position: fixed; inset: 0; background: #000; pointer-events: none; opacity: 0; z-index: 8; transition: opacity .35s; }
+#screen { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: env(safe-area-inset-top) 22px env(safe-area-inset-bottom); }
+#screen:empty { display: none; }
+.menu { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.logo { text-align: center; margin-bottom: 26px; }
+.logo h1 { font-family: "Noto Serif KR", "Noto Serif CJK KR", Georgia, serif; font-weight: 900; font-size: 44px; letter-spacing: 6px; margin: 0; color: #e8e0c8; text-shadow: 3px 0 0 rgba(200, 0, 0, .55), -3px 0 0 rgba(0, 160, 120, .35), 0 0 24px rgba(0, 0, 0, .9); animation: glitch 6s infinite; line-height: 1.05; }
+.logo .kr { font-size: 30px; letter-spacing: 14px; color: #0d7a3e; text-shadow: 0 0 10px #000; margin-top: 8px; font-weight: 900; }
+.logo .tag { font-size: 12px; color: #8a8a80; letter-spacing: 3px; margin-top: 10px; }
+@keyframes glitch { 0%, 92%, 100% { transform: none; filter: none } 93% { transform: translateX(-4px) skewX(8deg) } 94% { transform: translateX(5px); filter: hue-rotate(90deg) } 95% { transform: none } 97% { transform: translateY(2px) skewX(-6deg) } }
+.btn { width: 100%; padding: 15px 12px; background: rgba(8, 10, 8, .72); border: 1px solid rgba(232, 224, 200, .22); color: #e8e0c8; font: 700 15px/1 inherit; letter-spacing: 4px; text-align: center; font-family: inherit; position: relative; }
+.btn:active { background: #f2c21b; color: #000; }
+.btn.main { border-color: #f2c21b; color: #f2c21b; }
+.btn.small { padding: 11px; font-size: 12px; letter-spacing: 2px; }
+.btn[disabled] { opacity: .3; }
+.row { display: flex; gap: 10px; width: 100%; }
+.foot { position: fixed; bottom: calc(14px + env(safe-area-inset-bottom)); font-size: 11px; color: #666; letter-spacing: 2px; }
+.panel { width: 100%; max-width: 440px; max-height: 82vh; overflow-y: auto; background: rgba(6, 8, 6, .86); border: 1px solid rgba(232, 224, 200, .18); padding: 20px; touch-action: pan-y; }
+.panel * { touch-action: pan-y; }
+.panel h2 { margin: 0 0 14px; font-size: 18px; letter-spacing: 5px; color: #f2c21b; text-align: center; }
+.panel h3 { font-size: 12px; letter-spacing: 3px; color: #8fa898; margin: 18px 0 8px; border-bottom: 1px solid #222; padding-bottom: 6px; }
+.panel p { line-height: 1.6; font-size: 15px; white-space: pre-line; }
+.entry { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px dashed #1e221e; }
+.entry.off { color: #3a3a36; }
+.notice { background: #f2c21b; color: #111; padding: 22px 20px; max-width: 420px; width: 100%; box-shadow: 0 0 0 6px #111, 0 0 40px rgba(0, 0, 0, .9); }
+.notice h2 { margin: 0 0 12px; font-size: 17px; letter-spacing: 2px; border-bottom: 3px solid #111; padding-bottom: 10px; }
+.notice ol { margin: 0; padding-left: 22px; } .notice li { font-weight: 700; margin: 9px 0; font-size: 15px; line-height: 1.35; }
+.notice .ft { margin-top: 14px; font-size: 13px; font-weight: 700; color: #6a0a0a; }
+.notice .btn { margin-top: 16px; background: #111; color: #f2c21b; border: 0; }
+.dead { text-align: center; }
+.dead h1 { font-size: 40px; letter-spacing: 8px; color: #c01010; margin: 0 0 18px; text-shadow: 0 0 20px #500; font-family: "Noto Serif KR", Georgia, serif; }
+.dead .why { font-size: 13px; color: #8a8a80; letter-spacing: 2px; } .dead .an { font-size: 19px; color: #f2ecd8; margin-top: 8px; }
+.dead .tap { margin-top: 40px; font-size: 11px; color: #555; letter-spacing: 3px; animation: blink 1.6s infinite; }
+@keyframes blink { 50% { opacity: .2 } }
+.ends { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.endbox { aspect-ratio: 1; border: 1px solid #333; display: grid; place-items: center; text-align: center; font-size: 13px; letter-spacing: 2px; padding: 8px; }
+.endbox.got { border-color: #f2c21b; color: #f2c21b; background: rgba(242, 194, 27, .06); }
+.stat { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #1e1e1a; font-size: 15px; }
+.stat b { color: #f2c21b; font-size: 18px; }
+input[type=range] { width: 100%; accent-color: #f2c21b; touch-action: pan-x; }
+label.opt { display: block; font-size: 13px; letter-spacing: 2px; margin: 14px 0 6px; color: #aaa; }
+.endline { font-size: 18px; line-height: 1.5; text-align: center; max-width: 460px; color: #e8e0c8; text-shadow: 0 0 8px #000; min-height: 3em; }
+.madeby { font-size: 13px; letter-spacing: 4px; color: #f2c21b; margin-top: 30px; }
+
+.menuwrap { display: flex; align-items: center; justify-content: center; gap: 6vw; width: 100%; max-width: 900px; }
+.menuwrap .logo { margin: 0; flex: 0 0 auto; }
+.menuwrap .menu { max-width: 360px; gap: 9px; }
+.menuwrap .btn { padding: 12px; } .menuwrap .btn.small { padding: 9px; }
+.panel { max-height: 88vh; max-width: 560px; }
+.notice { max-width: 560px; max-height: 92vh; overflow-y: auto; padding: 16px 20px; }
+.notice li { margin: 5px 0; font-size: 14px; } .notice .btn { margin-top: 10px; }
+.ends { grid-template-columns: repeat(4, 1fr); }
+#rotate { display: none; position: fixed; inset: 0; z-index: 20; background: #000; color: #e8e0c8; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-size: 15px; letter-spacing: 1px; }
+#rotate div { font-size: 64px; color: #f2c21b; animation: spin 2.4s infinite ease-in-out; }
+#rotate span { color: #777; font-size: 12px; }
+@keyframes spin { 0%, 30% { transform: rotate(0) } 60%, 100% { transform: rotate(-90deg) } }
+@media (orientation: portrait) and (max-width: 900px) { #rotate { display: flex; } }
+@media (max-height: 430px) { .logo h1 { font-size: 34px; } .logo .kr { font-size: 22px; } .dead h1 { font-size: 30px; margin-bottom: 10px } .dead .tap { margin-top: 20px } }

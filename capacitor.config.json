@@ -1,0 +1,6 @@
+{
+  "appId": "com.agonyapp.thepassengers",
+  "appName": "The Passengers",
+  "webDir": "www",
+  "android": { "backgroundColor": "#000000" }
+}
