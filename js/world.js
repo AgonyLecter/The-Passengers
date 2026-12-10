@@ -4,7 +4,7 @@ import { T, rnd } from './textures.js';
 
 export const STATION = { kr: '망각', en: 'Manggak' };
 export const ENV_ANOMS = ['signWrong', 'signUpside', 'signBack', 'signDrip', 'lightOff', 'lightRed', 'lightSync', 'doorAjar', 'doorKnob', 'doorKnock', 'doorExtra',
-  'posterEyes', 'posterScream', 'posterCorridor', 'missingYou', 'long', 'lowCeil', 'camTrack', 'tactileRed', 'ledBehind', 'vendRed', 'vendFace', 'mapEights', 'stepEcho', 'announce'];
+  'posterEyes', 'posterScream', 'posterCorridor', 'missingYou', 'long', 'lowCeil', 'camTrack', 'tactileRed', 'ledBehind', 'vendRed', 'vendFace', 'mapEights', 'stepEcho'];
 export const CORPSE_ANOMS = ['cMoved', 'cEyes', 'cYou', 'cMissing', 'cExtra', 'cPhone', 'cLine', 'cBreath'];
 export const HARD = ['doorKnob', 'mapEights', 'vendFace', 'lightOff', 'stepEcho', 'cMoved', 'cMissing', 'cBreath', 'signWrong', 'tactileRed'];
 
@@ -120,6 +120,8 @@ export class World {
     lightbox(an === 'posterCorridor' ? 'adMilkC' : 'adMilk', () => T.ad('milk', an === 'posterCorridor' ? 'corridor' : 'ok'), -W, 1.4, 24, 1.9, 1.2, -1);
     lightbox(an === 'mapEights' ? 'adMap8' : 'adMap', () => T.ad('map', an === 'mapEights' ? 'all8' : 'ok'), W, 1.4, 12, 1.9, 1.2, 1);
     lightbox('stSign', () => T.stationSign(STATION), W, 1.55, 27.5, 1.5, 0.75, 1, 0.65);
+    // cartello delle regole, subito a destra dell'ingresso
+    if (cfg.rules) lightbox('rules_' + cfg.rules.key, () => T.rules(cfg.rules.title, cfg.rules.lines), W, 1.5, 2.4, 1.12, 1.4, 1, 0.5);
     // manifesto scomparso (carta, non illuminato)
     {
       const key = an === 'missingYou' ? 'missYou' : 'miss';

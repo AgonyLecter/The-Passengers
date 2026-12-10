@@ -18,6 +18,20 @@ function text(g, s, x, y, size, color, weight = 700, align = 'center', font = KR
 }
 
 export const T = {
+  rules(title, lines) { // cartello giallo con le regole, appeso nel corridoio (256x320)
+    const [c, g] = cv(256, 320);
+    g.fillStyle = '#f2c21b'; g.fillRect(0, 0, 256, 320);
+    g.fillStyle = '#111'; g.fillRect(0, 0, 256, 54);
+    text(g, '안내', 128, 18, 18, '#f2c21b', 900); text(g, title, 128, 40, 13, '#f2c21b', 800, 'center', 'sans-serif');
+    let y = 78;
+    const wrap = s => { const out = []; let cur = ''; g.font = '700 15px sans-serif'; for (const w of s.split(' ')) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > 206 && cur) { out.push(cur); cur = w; } else cur = t; } if (cur) out.push(cur); return out; };
+    lines.forEach((s, i) => {
+      text(g, String(i + 1), 18, y, 16, '#111', 900, 'center', 'sans-serif');
+      for (const r of wrap(s)) { text(g, r, 34, y, 15, '#111', 700, 'left', 'sans-serif'); y += 19; }
+      y += 9;
+    });
+    grime(g, 256, 320, 0.3, false); return c;
+  },
   wallTile() { // 1m x 1m, piastrelle 12.5cm
     const [c, g] = cv(128, 128);
     g.fillStyle = '#4a4f47'; g.fillRect(0, 0, 128, 128);

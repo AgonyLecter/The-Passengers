@@ -3,7 +3,8 @@ import { M4, Builder } from './engine.js';
 import { T } from './textures.js';
 
 export const PASSENGERS = {
-  worker: { anoms: ['headback', 'briefLeft', 'smile'] },
+  // l'impiegato è l'unico passante del corridoio: tutte le anomalie-passante sono sue
+  worker: { anoms: ['headback', 'smile', 'stare', 'blank', 'black', 'tall', 'longArms', 'glide', 'noHead', 'boyBack', 'lookYou', 'trail', 'briefLeft'] },
   student: { anoms: ['stare', 'humRev', 'blueBag'] },
   grandpa: { anoms: ['glide', 'noOnion', 'limpLeft'] },
   mother: { anoms: ['strollerAlone', 'cry', 'tall'] },

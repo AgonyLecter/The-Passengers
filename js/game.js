@@ -35,49 +35,44 @@ const keys = {};
 let decals = [];
 
 function newRun() {
-  run = { loop: 0, guilt: 0, corpses: [], wasted: 0, strangerPassed: 0, stopped: 0, loopsWalked: 0, deaths: 0, time: 0, prevAnom: null, streak: 0, night: !!save.night, id: Date.now() };
+  run = { loop: 0, guilt: 0, corpses: [], wasted: 0, fired: 0, stopped: 0, loopsWalked: 0, deaths: 0, time: 0, prevAnom: null, streak: 0, night: !!save.night, id: Date.now() };
   saveRun();
 }
 
-const EASY_P = ['headback', 'smile', 'stare', 'glide', 'strollerAlone', 'cry', 'tall', 'longArms', 'black', 'blank', 'dogHeadless', 'boyBack', 'noHead', 'trail', 'helmetOn', 'lookYou'];
+// anomalie dell'impiegato facili da notare (primi giri) e quelle che ti sbarrano la strada
+const EASY_P = ['headback', 'smile', 'blank', 'black', 'tall', 'longArms', 'noHead', 'boyBack', 'trail'];
+const AGGRO = ['black', 'longArms', 'smile', 'noHead'];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
 function genLoop() {
   const n = run.loop, final = n >= 8;
-  const L = { final, env: null, pType: null, pAnom: null, person: null, innocentKilled: false, shot: false, spawnAt: 1.0 + Math.random() * 1.5, spawned: false, announced: false, knockDone: 0, passedPlayer: false, corpsesDraw: [], extraCorpse: null, phoneT: 0, hummed: false, barked: false, cried: 0, dripT: 0, echo: false, trailT: 0, startT: time };
-  if (final) return L;
-  const pAnomTable = [0.4, 0.42, 0.45, 0.55, 0.55, 0.6, 0.68, 0.72];
-  let anomaly = Math.random() < pAnomTable[n];
-  if (run.streak >= 2) anomaly = false;           // almeno un giro normale ogni tre
-  if (!anomaly && run.streak <= -3) anomaly = true;
+  const L = { final, env: null, pType: 'worker', pAnom: null, person: null, innocentKilled: false, shot: false, spawnAt: 1.5 + Math.random() * 2, spawned: false, knockDone: 0, passedPlayer: false, corpsesDraw: [], phoneT: 0, cried: 0, dripT: 0, echo: false, trailT: 0, startT: time };
+  if (final) { L.pType = null; return L; }
+  // il giro 0 è sempre normale: serve a imparare il corridoio
+  let anomaly = n > 0 && Math.random() < 0.55;
+  if (run.streak >= 2) anomaly = false;           // mai tre anomalie di fila
+  if (n > 0 && !anomaly && run.streak <= -2) anomaly = true; // mai tre giri normali di fila
   const easy = n <= 2;
   const nC = run.corpses.length;
   if (anomaly) {
-    const passengerSide = Math.random() < 0.55;
-    if (passengerSide) {
-      let types = Object.keys(PASSENGERS).filter(t => t !== 'stranger' && t !== 'double');
-      if (n >= 3) types.push('stranger'); if (n >= 4 && Math.random() < 0.3) types.push('double');
-      let t = pick(types), a;
-      for (let k = 0; k < 10; k++) { t = pick(types); a = pick(PASSENGERS[t].anoms); if (a !== run.prevAnom && (!easy || EASY_P.includes(a))) break; }
-      L.pType = t; L.pAnom = a; run.prevAnom = a;
+    if (Math.random() < 0.5) {
+      let pool = PASSENGERS.worker.anoms.filter(a => !easy || EASY_P.includes(a));
+      let a = pick(pool); for (let k = 0; k < 10 && a === run.prevAnom; k++) a = pick(pool);
+      if (n >= 4 && Math.random() < 0.12) { L.pType = 'double'; a = 'doubleA'; }
+      L.pAnom = a; run.prevAnom = a;
     } else {
       let pool = ENV_ANOMS.slice();
       if (nC >= 1 && Math.random() < 0.45) pool = CORPSE_ANOMS.filter(c => !(c === 'cLine' && nC < 2));
       if (easy) pool = pool.filter(a => !HARD.includes(a));
       let a = pick(pool); for (let k = 0; k < 10 && a === run.prevAnom; k++) a = pick(pool);
       L.env = a; run.prevAnom = a;
-      if (Math.random() < (n >= 3 ? 0.75 : 0.5)) L.pType = pick(['worker', 'student', 'grandpa', 'mother', 'builder', 'tourist', 'boydog', 'cleaner']);
     }
     run.streak = Math.max(1, run.streak + 1);
-  } else {
-    run.streak = Math.min(-1, run.streak - 1);
-    if (Math.random() < 0.85) {
-      const types = ['worker', 'student', 'grandpa', 'mother', 'builder', 'tourist', 'boydog', 'cleaner'];
-      if (n >= 3 && Math.random() < 0.22) L.pType = 'stranger'; else L.pType = pick(types);
-    }
-  }
+  } else if (n > 0) run.streak = Math.min(-1, run.streak - 1);
   return L;
 }
+function rulesCfg() { const s = S(); return { key: save.lang, title: s.rulesTitle, lines: s.rules }; }
+function buildWorld(cfg) { world.build(Object.assign({ rules: rulesCfg() }, cfg)); R.lights = world.lights; }
 
 function buildCorpses() {
   const list = run.corpses.map(c => ({ ...c }));
@@ -104,8 +99,7 @@ function corpseChest(c) { return [c.x - Math.sin(c.yaw) * 1.2, c.z - Math.cos(c.
 
 function startLoop(first) {
   ls = genLoop();
-  world.build({ loop: run.loop, anomaly: ls.env, final: ls.final, night: run.night, dread: run.guilt >= 6 });
-  R.lights = world.lights;
+  buildWorld({ loop: run.loop, anomaly: ls.env, final: ls.final, night: run.night, dread: run.guilt >= 4 });
   decals = [];
   buildCorpses();
   P.x = 0; P.z = 0.2; P.yaw = 0; P.pitch = 0; P.y = 1.62; P.turnT = 0; P.aim = false; P.aimT = 0;
@@ -115,19 +109,41 @@ function startLoop(first) {
   saveRun();
   // annunci
   const lines = S();
-  if (ls.env === 'announce') setTimeout(() => announce(lines.annWeird), 2500);
-  else if (run.guilt >= 8 && Math.random() < 0.6) setTimeout(() => announce(Math.random() < 0.5 ? lines.annGuilt : lines.annGuilt2), 2500);
+  if (run.guilt >= 3 && Math.random() < 0.6) setTimeout(() => announce(Math.random() < 0.5 ? lines.annGuilt : lines.annGuilt2), 2500);
   else if (Math.random() < 0.3 || first) setTimeout(() => announce(lines.ann), 2000);
   if (ls.final) setTimeout(() => sub(S().stair), 1500);
-  if (first && !save.ruled) showHints();
+  if (first && !save.ruled) startHints();
 }
 function announce(pair) { if (mode !== 'play') return; audio.chime(); setTimeout(() => { audio.speak(pair[0], 'ko-KR'); sub(pair[1], pair[0], 4200); }, 1400); }
 let subTimer;
 function sub(txt, kr, ms = 3000) { const el = $('sub'); el.innerHTML = (kr ? `<span class="kr">${kr}</span>` : '') + txt; el.style.opacity = 1; clearTimeout(subTimer); subTimer = setTimeout(() => el.style.opacity = 0, ms); }
-function showHints() {
-  const h = $('hint'), s = S(); const seq = [s.hintWalk, s.hintLook, s.hintTurn, s.hintShoot]; let i = 0;
-  const nx = () => { if (mode !== 'play' || i >= seq.length) { h.textContent = ''; return; } h.textContent = seq[i++]; setTimeout(nx, 3200); }; nx();
-  save.ruled = true; persist();
+const coarse = matchMedia('(pointer: coarse)').matches;
+let hint = null;
+function startHints() { hint = { step: 0, z0: P.z, yaw0: P.yaw, t: 0 }; setHint(); }
+function setHint() {
+  const s = S(), h = $('hint');
+  if (!hint) { h.textContent = ''; return; }
+  h.textContent = [coarse ? s.hintWalk : s.hintWalkPC, coarse ? s.hintLook : s.hintLookPC, s.hintRead][hint.step] || '';
+}
+const POSTER = { x: 2, z: 2.4 };
+let reading = false;
+function readPanel(on) {
+  if (on === reading) return; reading = on;
+  const el = $('read'), s = S();
+  if (on) el.innerHTML = `<b>안내 · ${s.rulesTitle}</b><ol>${s.rules.map(r => `<li>${r}</li>`).join('')}</ol>`;
+  el.classList.toggle('on', on);
+}
+function updateReading() {
+  const d = Math.hypot(POSTER.x - P.x, POSTER.z - P.z);
+  const facing = Math.abs(wrap(angleTo(P.x, P.z, POSTER.x, POSTER.z) - P.yaw)) < 0.6;
+  readPanel(mode === 'play' && !ls.final && d < 3.4 && facing);
+}
+function updateHints(dt) {
+  if (!hint) return;
+  hint.t += dt;
+  if (hint.step === 0 && Math.abs(P.z - hint.z0) > 1.2) { hint.step = 1; hint.yaw0 = P.yaw; setHint(); }
+  else if (hint.step === 1 && Math.abs(P.yaw - hint.yaw0) > 0.6) { hint.step = 2; hint.t = 0; setHint(); }
+  else if (hint.step === 2 && (hint.t > 6 || P.z > 4)) { hint = null; setHint(); save.ruled = true; persist(); }
 }
 function updateAmmo() { $('ammo').textContent = ls && ls.shot ? '' : '●'; $('btnFire').classList.toggle('empty', !!(ls && ls.shot)); }
 
@@ -138,8 +154,9 @@ function spawnPassenger() {
   const L = world.L;
   const p = new Person(ls.pType, ls.pAnom, { x: 5.5, z: L + 1.6, yaw: -Math.PI / 2 });
   p.path = [[0.7, L + 1.6], [0.7, -1.6], [-6, -1.6]]; p.pi = 0; p.lane = 0.7; p.stopDone = false;
-  if (run.night) p.speed *= 1.3;
-  if (run.guilt >= 12 && !ls.pAnom) { p.flee = true; p.speed = 2.6; }
+  if (run.night) p.speed *= 1.25;
+  p.aggro = AGGRO.includes(ls.pAnom);
+  if (run.guilt >= 5 && !ls.pAnom) { p.flee = true; p.speed = 2.4; }
   ls.person = p;
 }
 function angleTo(ax, az, bx, bz) { return Math.atan2(bx - ax, bz - az); }
@@ -174,18 +191,24 @@ function updatePassenger(dt) {
     if (near) wantHead = Math.max(-1.3, Math.min(1.3, wrap(angleTo(p.x, p.z, near.x, near.z) - p.yaw)));
   }
   p.headYaw += (wantHead - p.headYaw) * Math.min(1, dt * 4);
-  // attacco delle anomalie
-  if (ls.pAnom && p.state !== 'attack' && dist < 4.2 && p.state !== 'leave') {
-    p.state = 'attack'; audio.scream(0.45, 0.8 + Math.random() * 0.4); audio.sting();
-    if (p.faceVar !== 'blank') p.setFace('black');
+  // anomalie aggressive: si fermano e ti sbarrano la strada; se ti avvicini ti saltano addosso
+  if (p.aggro && (p.state === 'walk') && p.pi === 1 && p.z - P.z < 7.5 && p.z > P.z) { p.state = 'wait'; p.waitT = 0; audio.sting(); }
+  if (p.state === 'wait' || p.state === 'stalk') {
+    p.yaw = angleTo(p.x, p.z, P.x, P.z); p.headYaw = 0; p.waitT += dt;
+    if (p.state === 'wait' && p.waitT > 9) p.state = 'stalk';
+    if (p.state === 'stalk') { p.x += Math.sin(p.yaw) * 0.5 * dt; p.z += Math.cos(p.yaw) * 0.5 * dt; p.phase += dt * 3; }
+    if (dist < 3.4) { p.state = 'attack'; audio.scream(0.45, 0.8 + Math.random() * 0.4); if (p.faceVar !== 'blank') p.setFace('black'); }
+    return;
   }
   if (p.state === 'attack') {
     const a = angleTo(p.x, p.z, P.x, P.z); p.yaw = a; p.headYaw = 0;
-    const sp = 3.6 * (run.night ? 1.15 : 1);
+    const sp = 4.4 * (run.night ? 1.15 : 1);
     p.x += Math.sin(a) * sp * dt; p.z += Math.cos(a) * sp * dt; p.phase += dt * 12;
     if (dist < 0.75) playerDie(p);
     return;
   }
+  // si ferma a fissarti a metà corridoio
+  if (p.an === 'lookYou' && !p.stopDone && p.pi === 1 && p.z - P.z < 9 && p.z > P.z) { p.stopDone = true; p.state = 'stop'; p.stopT = 3.2; }
   // fermate (turista, pulizie)
   if (p.state === 'stop') { p.stopT -= dt; if (p.stopT <= 0) p.state = 'walk'; return; }
   if (!p.stopDone && p.pi === 1) {
@@ -203,28 +226,28 @@ function updatePassenger(dt) {
   if (p.pi === 1) tx = p.x + (p.lane - p.x) * Math.min(1, dt * 2.5);
   const ddx = (p.pi === 1 ? 0 : tx - p.x), ddz = tz - p.z, dd = Math.hypot(ddx, ddz);
   if (p.pi === 1) p.x = tx;
-  if (dd < 0.15) { p.pi++; if (p.pi >= p.path.length) { p.state = 'gone'; if (p.type === 'stranger' && !p.an) run.strangerPassed++; ls.person = null; } return; }
+  if (dd < 0.15) { p.pi++; if (p.pi >= p.path.length) { p.state = 'gone'; ls.person = null; } return; }
   const desired = Math.atan2(ddx, ddz);
   p.yaw += wrap(desired - p.yaw) * Math.min(1, dt * 6);
   const sp = p.speed;
   p.x += Math.sin(p.yaw) * sp * dt * (p.pi === 1 ? 0 : 1); p.z += (p.pi === 1 ? -sp * dt : Math.cos(p.yaw) * sp * dt);
   if (p.pi === 1) p.yaw = Math.PI;
-  if (p.z < P.z - 1 && !ls.passedPlayer) { ls.passedPlayer = true; if (p.type === 'stranger' && !p.an) run.strangerPassed++; }
+  if (p.z < P.z - 1 && !ls.passedPlayer) ls.passedPlayer = true;
 }
 
 // ---------- sparo ----------
 function shoot() {
   if (!ls || ls.shot || mode !== 'play') return;
-  ls.shot = true; updateAmmo();
+  ls.shot = true; run.fired++; updateAmmo();
   audio.gunshot(); P.recoil = 1; P.shake = 0.35; R.fx.white = 0.35;
-  const spread = (1 - Math.min(1, P.aimT / 0.55)) * 0.1;
+  const spread = 0.015;
   const yaw = P.yaw + (Math.random() - 0.5) * spread * 2, pitch = P.pitch + (Math.random() - 0.5) * spread * 2;
   const dir = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
   // lampo della canna: luce temporanea
   world.lights.push({ p: [P.x + dir[0] * 0.6, P.y, P.z + dir[2] * 0.6], c: [1, 0.8, 0.5], i: 4, base: 0, ph: 0, z: P.z, muzzle: 0.08 });
   const p = ls.person;
   let hit = false;
-  if (p && ['walk', 'stop', 'attack', 'leave'].includes(p.state)) {
+  if (p && ['walk', 'stop', 'attack', 'leave', 'wait', 'stalk'].includes(p.state)) {
     // cilindro verticale (o passeggino da solo)
     let cx = p.x, cz = p.z, r = 0.34, y0 = 0.1, y1 = 1.78 * p.scaleH;
     if (p.an === 'strollerAlone') { cx = p.x + Math.sin(p.yaw) * 0.75; cz = p.z + Math.cos(p.yaw) * 0.75; r = 0.45; y1 = 1.1; }
@@ -234,12 +257,7 @@ function shoot() {
     if (disc >= 0) { const t = (-b - Math.sqrt(disc)) / (2 * a); const y = P.y + dir[1] * t; if (t > 0 && t < 40 && y > y0 && y < y1) hit = true; }
   }
   if (!hit) { run.wasted++; audio.noise(0.2, 3000, 2, 0.2, 'bandpass', 0.8, 0, 0.1); return; }
-  if (ls.pAnom) {
-    p.state = 'dying'; p.deathT = 0; run.stopped++;
-    audio.groan(0.5); setTimeout(() => audio.scream(0.3, 0.45), 200);
-    save.notebook[ls.pAnom] = 1; persist();
-    ls.pAnomStopped = true;
-  } else {
+  {
     p.state = 'falling'; p.deathT = 0; p.yaw = angleTo(P.x, P.z, p.x, p.z) + Math.PI; p.yaw = wrap(p.yaw + Math.PI);
     ls.innocentKilled = true; run.guilt++;
     audio.scream(0.35, 1.3); setTimeout(() => { audio.thud(0.6); audio.splat(); }, 650); setTimeout(() => audio.heartbeat(0.6), 1300); setTimeout(() => audio.heartbeat(0.5), 2200);
@@ -251,7 +269,6 @@ function shoot() {
     p.yaw = fy; p.pose = pose;
     run.corpses.push({ type: p.type === 'double' ? 'worker' : p.type, x: p.x, z: p.z, yaw: fy, pose });
     ls.bloodAt = corpseChest({ x: p.x, z: p.z, yaw: fy }); ls.blood = 0.15;
-    if (p.type === 'stranger') run.strangerKilled = true;
     saveRun();
   }
 }
@@ -263,83 +280,93 @@ function playerDie(p) {
   save.notebook[deathBy] = 1; persist();
   audio.scream(0.8, 0.7); audio.sting(); audio.thud(0.8);
   P.shake = 1; R.fx.red = 0.8; R.fx.dist = 1;
-  $('hud').classList.add('hidden');
+  $('hud').classList.add('hidden'); P.jMv = P.jStrafe = 0; resetJoy();
+  if (locked()) document.exitPointerLock();
 }
 function showDead(kind, anomId) {
-  mode = 'dead'; const s = S();
+  mode = 'dead'; const s = S(); $('hud').classList.add('hidden'); readPanel(false);
   let html = '';
-  if (kind === 'death') html = `<div class="dead"><h1>${s.died}</h1><div class="why">${s.killedBy}</div><div class="an">${nm(anomId)}</div><div class="tap">${s.tapCont}</div></div>`;
-  else if (kind === 'missed') html = `<div class="dead"><h1 style="font-size:26px;color:#c8a018">0</h1><div class="why">${s.wrongMissed}</div><div class="an">${nm(anomId)}</div><div class="tap">${s.tapCont}</div></div>`;
-  else if (kind === 'none') html = `<div class="dead"><h1 style="font-size:26px;color:#c8a018">0</h1><div class="an">${s.wrongNone}</div><div class="tap">${s.tapCont}</div></div>`;
-  else if (kind === 'innocent') html = `<div class="dead"><h1 style="font-size:26px;color:#c01010">0</h1><div class="an">${s.innocent}</div><div class="tap">${s.tapCont}</div></div>`;
-  screen(html);
+  if (kind === 'death') html = `<h1>${s.died}</h1><div class="why">${s.killedBy}</div><div class="an">${nm(anomId)}</div>`;
+  else if (kind === 'missed') html = `<h1 class="warn">${s.wrongT}</h1><div class="why">${s.wrongMissed}</div><div class="an">${nm(anomId)}</div>`;
+  else html = `<h1 class="warn">${s.wrongT}</h1><div class="an" style="white-space:pre-line">${s.wrongNone}</div>`;
+  screen(`<div class="dead">${html}<div class="restart">${s.restart}</div><div class="tap">${s.tapCont}</div></div>`);
   R.fx.fade = 0.75;
-  setTimeout(() => { $('screen').onclick = () => { $('screen').onclick = null; screen(''); R.fx.fade = 0; R.fx.red = 0; R.fx.dist = 0; run.loop = 0; mode = 'play'; $('hud').classList.remove('hidden'); startLoop(); }; }, 700);
+  setTimeout(() => { $('screen').onclick = () => { $('screen').onclick = null; screen(''); R.fx.fade = 0; R.fx.red = 0; R.fx.dist = 0; run.loop = 0; run.streak = 0; mode = 'play'; $('hud').classList.remove('hidden'); startLoop(); }; }, 700);
 }
 
 // ---------- valutazione del giro ----------
 function finishLoop(dir) {
   if (transitioning) return; transitioning = true;
   run.loopsWalked++;
-  const envA = !!ls.env;
-  const pAlive = ls.pAnom && ls.person && !['dying', 'gone'].includes(ls.person.state) && !ls.pAnomStopped;
-  const pAnomUnseen = ls.pAnom && !ls.spawned;
-  let ok = !ls.innocentKilled && !pAlive && !pAnomUnseen && dir === (envA ? 'back' : 'forward');
-  if (ls.final) ok = dir === 'forward';
-  let failKind = null, failId = null;
-  if (!ok) {
-    if (ls.innocentKilled) failKind = 'innocent';
-    else if (envA && dir === 'forward') { failKind = 'missed'; failId = ls.env; }
-    else if ((pAlive || pAnomUnseen) && dir) { failKind = 'missed'; failId = ls.pAnom; }
-    else failKind = 'none';
-  } else if (envA) { save.notebook[ls.env] = 1; persist(); }
-  if (failId) { save.notebook[failId] = 1; persist(); }
+  const anomId = ls.env || ls.pAnom;
+  let ok = ls.final ? dir === 'forward' : dir === (anomId ? 'back' : 'forward');
+  let failKind = null;
+  if (!ok) failKind = anomId ? 'missed' : 'none';
+  if (anomId) { save.notebook[anomId] = 1; persist(); if (ok) run.stopped++; }
   fade(true);
   setTimeout(() => {
     transitioning = false;
     if (ok) { run.loop++; startLoop(); fade(false); audio.whoosh(); }
-    else { fade(false); showDead(failKind, failId); }
+    else { fade(false); showDead(failKind, anomId); }
   }, 450);
 }
 function fade(on) { $('flash').style.opacity = on ? 1 : 0; }
 
 // ---------- controlli ----------
-const touch = { walkId: null, lookId: null, lx: 0, ly: 0, fireId: null };
-const walkZone = $('walkZone');
+// touch: metà sinistra = joystick che appare dove appoggi il dito; metà destra = guardarsi intorno.
+// PC: WASD + mouse (pointer lock), clic sinistro o spazio per sparare, Q per girarsi.
+const touch = { walkId: null, lookId: null, jx: 0, jy: 0, lx: 0, ly: 0 };
+const JR = 60; // raggio del joystick in px
+const walkZone = $('walkZone'), joy = $('joy'), knob = $('joyKnob');
+const locked = () => document.pointerLockElement === walkZone;
+function look(dx, dy, k) { P.yaw -= dx * k; P.pitch = Math.max(-0.6, Math.min(0.6, P.pitch - dy * k)); }
 walkZone.addEventListener('pointerdown', e => {
   audio.init();
   if (mode !== 'play') return;
-  e.preventDefault(); walkZone.setPointerCapture(e.pointerId);
-  const lower = e.clientX < innerWidth * 0.5;
-  if (lower && touch.walkId === null) { touch.walkId = e.pointerId; P.walk = true; }
-  else if (touch.lookId === null) touch.lookId = e.pointerId;
-  touch['x' + e.pointerId] = e.clientX; touch['y' + e.pointerId] = e.clientY;
+  e.preventDefault();
+  if (e.pointerType === 'mouse') {
+    if (!locked()) { walkZone.requestPointerLock && walkZone.requestPointerLock(); return; }
+    if (e.button === 0) shoot();
+    return;
+  }
+  walkZone.setPointerCapture(e.pointerId);
+  if (e.clientX < innerWidth * 0.45 && touch.walkId === null) {
+    touch.walkId = e.pointerId; touch.jx = e.clientX; touch.jy = e.clientY;
+    joy.style.left = e.clientX + 'px'; joy.style.top = e.clientY + 'px'; joy.classList.add('on'); knob.style.transform = '';
+  } else if (touch.lookId === null) { touch.lookId = e.pointerId; touch.lx = e.clientX; touch.ly = e.clientY; }
 });
 walkZone.addEventListener('pointermove', e => {
   if (mode !== 'play') return;
-  const px = touch['x' + e.pointerId]; if (px === undefined) return;
-  const dx = e.clientX - px, dy = e.clientY - touch['y' + e.pointerId];
-  touch['x' + e.pointerId] = e.clientX; touch['y' + e.pointerId] = e.clientY;
-  const k = 0.0055 * save.sens * (P.aim ? 0.45 : 1);
-  P.yaw -= dx * k; P.pitch = Math.max(-0.6, Math.min(0.6, P.pitch - dy * k));
+  if (e.pointerType === 'mouse') { if (locked()) look(e.movementX, e.movementY, 0.0024 * save.sens); return; }
+  if (e.pointerId === touch.walkId) {
+    let dx = e.clientX - touch.jx, dy = e.clientY - touch.jy; const d = Math.hypot(dx, dy);
+    if (d > JR) { dx *= JR / d; dy *= JR / d; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    const fx = dx / JR, fy = -dy / JR;
+    P.jMv = Math.abs(fy) < 0.15 ? 0 : fy; P.jStrafe = Math.abs(fx) < 0.25 ? 0 : fx * 0.7;
+  } else if (e.pointerId === touch.lookId) {
+    look(e.clientX - touch.lx, e.clientY - touch.ly, 0.0055 * save.sens);
+    touch.lx = e.clientX; touch.ly = e.clientY;
+  }
 });
-const endPtr = e => { if (e.pointerId === touch.walkId) { touch.walkId = null; P.walk = false; } if (e.pointerId === touch.lookId) touch.lookId = null; delete touch['x' + e.pointerId]; };
+const endPtr = e => {
+  if (e.pointerId === touch.walkId) { touch.walkId = null; P.jMv = 0; P.jStrafe = 0; resetJoy(); }
+  if (e.pointerId === touch.lookId) touch.lookId = null;
+};
 walkZone.addEventListener('pointerup', endPtr); walkZone.addEventListener('pointercancel', endPtr);
-$('btnTurn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (mode === 'play' && P.turnT <= 0) { P.turnT = 0.45; P.turnFrom = P.yaw; audio.whoosh(); } });
-const fireBtn = $('btnFire');
-fireBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.init(); if (mode !== 'play' || ls.shot) return; fireBtn.setPointerCapture(e.pointerId); P.aim = true; P.aimT = 0; fireBtn.classList.add('aim'); audio.click(); });
-const fireUp = e => { if (!P.aim) return; P.aim = false; fireBtn.classList.remove('aim'); shoot(); };
-fireBtn.addEventListener('pointerup', fireUp); fireBtn.addEventListener('pointercancel', () => { P.aim = false; fireBtn.classList.remove('aim'); });
-// pointermove sul pulsante di fuoco: permette di mirare trascinando
-fireBtn.addEventListener('pointermove', e => {
-  if (!P.aim) return; const k = 0.004 * save.sens;
-  if (touch.fx !== undefined) { P.yaw -= (e.clientX - touch.fx) * k; P.pitch = Math.max(-0.6, Math.min(0.6, P.pitch - (e.clientY - touch.fy) * k)); }
-  touch.fx = e.clientX; touch.fy = e.clientY;
-});
-fireBtn.addEventListener('pointerdown', e => { touch.fx = e.clientX; touch.fy = e.clientY; });
+function resetJoy() { joy.classList.remove('on'); joy.style.left = joy.style.top = ''; knob.style.transform = ''; }
+const quickTurn = () => { if (mode === 'play' && P.turnT <= 0) { P.turnT = 0.45; P.turnFrom = P.yaw; audio.whoosh(); } };
+$('btnFire').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.init(); shoot(); });
 $('btnPause').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (mode === 'play') pauseMenu(); });
-addEventListener('keydown', e => { keys[e.code] = true; audio.init(); if (e.code === 'Space' && mode === 'play' && !ls.shot && !P.aim) { P.aim = true; P.aimT = 0; } if (e.code === 'KeyQ' && mode === 'play' && P.turnT <= 0) { P.turnT = 0.45; P.turnFrom = P.yaw; } if (e.code === 'Escape' && mode === 'play') pauseMenu(); });
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space' && P.aim) { P.aim = false; shoot(); } });
+addEventListener('keydown', e => {
+  keys[e.code] = true; audio.init();
+  if (mode !== 'play') return;
+  if (e.code === 'Space') shoot();
+  if (e.code === 'KeyQ') quickTurn();
+  if (e.code === 'Escape' || e.code === 'KeyP') pauseMenu();
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+document.addEventListener('pointerlockchange', () => { if (!locked() && mode === 'play') pauseMenu(); });
 addEventListener('resize', () => R.resize());
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pauseMenu(); });
 
@@ -354,17 +381,20 @@ function inside(x, z) {
   return false;
 }
 function movePlayer(dt) {
-  let mv = 0, strafe = 0;
-  if (P.walk || keys.KeyW || keys.ArrowUp) mv = 1; if (keys.KeyS || keys.ArrowDown) mv = -0.7;
+  let mv = P.jMv || 0, strafe = P.jStrafe || 0;
+  if (keys.KeyW || keys.ArrowUp) mv = 1; if (keys.KeyS || keys.ArrowDown) mv = -0.7;
   if (keys.KeyA) strafe = -0.6; if (keys.KeyD) strafe = 0.6;
+  if (mv < 0) mv *= 0.7;
   if (keys.ArrowLeft) P.yaw += dt * 2; if (keys.ArrowRight) P.yaw -= dt * 2;
   if (P.turnT > 0) { P.turnT -= dt; const k = 1 - Math.max(0, P.turnT) / 0.45; P.yaw = P.turnFrom + Math.PI * (k * k * (3 - 2 * k)); }
-  const sp = (P.aim ? 0.9 : 2.0) * (mv || strafe ? 1 : 0);
+  const mag = Math.min(1, Math.hypot(mv, strafe));
+  const sp = 2.0 * mag;
+  { const h = Math.max(1, Math.hypot(mv, strafe)); mv /= h; strafe /= h; }
   if (sp) {
     const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
     const vx = (fx * mv + fz * -strafe) * sp * dt, vz = (fz * mv - fx * -strafe) * sp * dt;
     if (inside(P.x + vx, P.z + vz)) { P.x += vx; P.z += vz; } else if (inside(P.x + vx, P.z)) P.x += vx; else if (inside(P.x, P.z + vz)) P.z += vz;
-    P.stepAcc += dt * (P.aim ? 0.6 : 1); P.bob += dt * 9;
+    P.stepAcc += dt * mag; P.bob += dt * 9 * mag;
     if (P.stepAcc > 0.5) {
       P.stepAcc = 0; audio.step(0, 0.13); flashSteps.flash = 0.13;
       if (ls.echo) audio.step(0, 0.11, 0.42);
@@ -456,9 +486,7 @@ function frame(now) {
     if (!ls.spawned && time - ls.startT > ls.spawnAt) spawnPassenger();
     movePlayer(dt);
     updatePassenger(dt);
-    if (P.aim) P.aimT += dt;
-    $('cross').style.opacity = P.aim ? 1 : 0;
-    const sz = 60 - Math.min(1, P.aimT / 0.55) * 34; $('cross').style.width = $('cross').style.height = (P.aim ? sz : 60) + 'px';
+    updateHints(dt); updateReading();
     // eventi audio d'ambiente
     if (ls.env === 'doorKnock' && Math.abs(P.z - 10) < 7 && ls.knockDone < 2 && Math.random() < dt * 0.8) { ls.knockDone++; audio.knock(Math.sin(wrap(angleTo(P.x, P.z, -2, 10) - P.yaw)) * -1); }
     if (ls.target && ls.target.phone) { ls.phoneT -= dt; if (ls.phoneT <= 0) { ls.phoneT = 2.2; const t = ls.target; const d = Math.hypot(t.x - P.x, t.z - P.z); if (d < 18) audio.ring(Math.sin(wrap(angleTo(P.x, P.z, t.x, t.z) - P.yaw)) * -1); } }
@@ -468,7 +496,7 @@ function frame(now) {
     R.fx.dist = Math.max(run.guilt >= 8 ? 0.15 : 0, R.fx.dist - dt);
     P.shake = Math.max(0, P.shake - dt * 2);
     world.update(dt, time, P, flashSteps);
-    cam = { x: P.x + (Math.random() - 0.5) * P.shake * 0.05, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch + (Math.random() - 0.5) * P.shake * 0.04, roll: Math.sin(P.bob * 0.5) * 0.006, fov: P.aim ? 0.78 : 1.0 };
+    cam = { x: P.x + (Math.random() - 0.5) * P.shake * 0.05, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch + (Math.random() - 0.5) * P.shake * 0.04, roll: Math.sin(P.bob * 0.5) * 0.006, fov: 1.0 };
   } else if (mode === 'dying') {
     deathT += dt;
     const p = ls.person;
@@ -491,7 +519,7 @@ function frame(now) {
 let lastCam = null, menuP = null;
 function menuPassenger(dt) {
   if (!ls) return;
-  if (!menuP || menuP.z < -2) { menuP = new Person(pick(['worker', 'grandpa', 'stranger', 'student', 'cleaner']), null, { x: 1.1, z: 30, yaw: Math.PI }); ls.person = menuP; menuP.state = 'walk'; }
+  if (!menuP || menuP.z < -2) { menuP = new Person('worker', null, { x: 1.1, z: 30, yaw: Math.PI }); ls.person = menuP; menuP.state = 'walk'; }
   menuP.phase += dt * menuP.speed * 5.2; menuP.z -= menuP.speed * dt;
 }
 
@@ -508,7 +536,7 @@ function warnScreen() {
 function mainMenu() {
   mode = 'menu'; const s = S(); $('hud').classList.add('hidden'); $('cine').style.display = 'none';
   R.fx.fade = 0.35; R.fx.red = 0; R.fx.dist = 0;
-  if (!ls || ls.final || !world.batches.length) { run = run || null; ls = { corpsesDraw: [], person: null }; world.build({ loop: 8, anomaly: null, night: false }); R.lights = world.lights; }
+  if (!ls || ls.final || !world.batches.length) { ls = { corpsesDraw: [], person: null }; buildWorld({ loop: 8, anomaly: null, night: false }); }
   let saved = null; try { saved = JSON.parse(localStorage.getItem(RUN_KEY)); } catch (e) { }
   const canCont = saved && saved.loop !== undefined && !saved.done;
   const anyEnd = Object.keys(save.endings).length > 0;
@@ -519,26 +547,22 @@ function mainMenu() {
     ${anyEnd ? btn('bNight', save.night ? s.nightOn : s.nightOff, 'small') : ''}
     <div class="row">${btn('bOpt', s.options, 'small')}${btn('bLang', s.lang, 'small')}</div>
     ${btn('bCred', s.credits, 'small')}</div></div>`);
-  on('bPlay', () => { newRun(); rulesScreen(); });
-  on('bCont', () => { run = saved; rulesScreen(true); });
+  on('bPlay', () => { newRun(); beginPlay(true); });
+  on('bCont', () => { run = saved; run.fired = run.fired || 0; beginPlay(false); });
   on('bNote', notebookScreen); on('bEnd', endingsScreen); on('bOpt', optionsScreen); on('bCred', creditsScreen);
-  on('bLang', () => { save.lang = save.lang === 'it' ? 'en' : 'it'; document.documentElement.lang = save.lang; persist(); mainMenu(); });
+  on('bLang', () => { save.lang = save.lang === 'it' ? 'en' : 'it'; document.documentElement.lang = save.lang; persist(); ls = null; mainMenu(); });
   on('bNight', () => { save.night = !save.night; persist(); mainMenu(); });
 }
-function rulesScreen(cont) {
-  const s = S();
-  screen(`<div class="notice"><h2>${s.rulesTitle}</h2><ol>${s.rules.map(r => `<li>${r}</li>`).join('')}</ol><div class="ft">${s.rulesFoot}</div>${btn('bGo', s.go)}</div>`);
-  on('bGo', () => { screen(''); beginPlay(!cont); });
-}
 function beginPlay(first) {
-  audio.init(); mode = 'play'; R.fx.fade = 0; menuP = null;
+  audio.init(); screen(''); mode = 'play'; R.fx.fade = 0; menuP = null;
   $('hud').classList.remove('hidden');
   if (first) run.night = !!save.night;
   ls = null;
+  if (!coarse && walkZone.requestPointerLock) walkZone.requestPointerLock();
   fade(true); setTimeout(() => { startLoop(first); fade(false); }, 300);
 }
 function pauseMenu() {
-  mode = 'pause'; paused = true; const s = S(); P.walk = false; P.aim = false; touch.walkId = touch.lookId = null;
+  readPanel(false); mode = 'pause'; paused = true; const s = S(); P.jMv = P.jStrafe = 0; touch.walkId = touch.lookId = null; resetJoy(); if (locked()) document.exitPointerLock();
   $('hud').classList.add('hidden');
   screen(`<div class="menu"><div class="logo"><h1 style="font-size:30px">${s.pause}</h1><div class="tag">${s.exit} ${run.loop}</div></div>${btn('bRes', s.resume, 'main')}${btn('bOpt2', s.options, 'small')}${btn('bQuit', s.quit, 'small')}</div>`);
   on('bRes', () => { screen(''); paused = false; mode = 'play'; $('hud').classList.remove('hidden'); });
@@ -547,7 +571,7 @@ function pauseMenu() {
 }
 function notebookScreen() {
   const s = S();
-  const pas = Object.keys(PASSENGERS);
+  const pas = ['worker', 'double'];
   const pAn = pas.flatMap(t => PASSENGERS[t].anoms);
   const all = [...pAn, ...ENV_ANOMS, ...CORPSE_ANOMS];
   const got = all.filter(a => save.notebook[a]).length;
@@ -583,8 +607,9 @@ function creditsScreen() { const s = S(); screen(`<div class="panel" style="text
 // ---------- finali ----------
 function startEnding() {
   if (mode !== 'play') return;
-  mode = 'ending'; $('hud').classList.add('hidden');
-  let k = run.guilt === 0 ? (run.wasted === 0 && run.strangerPassed >= 1 && !run.strangerKilled ? 'secret' : 'clean') : run.guilt >= 8 ? 'massacre' : 'exit';
+  mode = 'ending'; $('hud').classList.add('hidden'); readPanel(false);
+  if (locked()) document.exitPointerLock();
+  let k = run.guilt === 0 ? (run.fired === 0 ? 'secret' : 'clean') : run.guilt >= 4 ? 'massacre' : 'exit';
   const first = !Object.keys(save.endings).length;
   save.endings[k] = 1; persist();
   run.done = true; saveRun();
@@ -651,8 +676,8 @@ function balanceScreen(k, firstEnd) {
 // ---------- avvio ----------
 document.documentElement.lang = save.lang;
 ls = { corpsesDraw: [], person: null };
-world.build({ loop: 8, anomaly: null, night: false }); R.lights = world.lights;
+buildWorld({ loop: 8, anomaly: null, night: false });
 requestAnimationFrame(frame);
 if (!save.warned) warnScreen(); else mainMenu();
-function forceLoop(cfg) { ls = genLoop(); Object.assign(ls, cfg); world.build({ loop: run.loop, anomaly: ls.env, final: ls.final, night: run.night, dread: run.guilt >= 6 }); R.lights = world.lights; buildCorpses(); P.x = 0; P.z = 0.2; P.yaw = 0; P.pitch = 0; P.y = 1.62; updateAmmo(); }
+function forceLoop(cfg) { ls = genLoop(); Object.assign(ls, cfg); buildWorld({ loop: run.loop, anomaly: ls.env, final: ls.final, night: run.night, dread: run.guilt >= 4 }); buildCorpses(); P.x = 0; P.z = 0.2; P.yaw = 0; P.pitch = 0; P.y = 1.62; updateAmmo(); }
 window.__TP = { forceLoop, spawnPassenger, startEnding, get mode() { return mode; }, P, get ls() { return ls; }, get run() { return run; }, world, setMode: m => mode = m, startLoop, finishLoop, shoot, newRun, beginPlay };
