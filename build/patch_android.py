@@ -45,5 +45,17 @@ n = os.environ.get('GITHUB_RUN_NUMBER', '1')
 g = open('android/app/build.gradle').read()
 g = re.sub(r'versionCode \d+', f'versionCode {n}', g)
 g = re.sub(r'versionName "[^"]*"', f'versionName "1.0.{n}"', g)
+# firma sempre con la stessa chiave (build/debug.keystore): così gli aggiornamenti si installano sopra
+sign = """android {
+    signingConfigs {
+        debug {
+            storeFile file('../../build/debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+"""
+g = g.replace('android {', sign, 1)
 open('android/app/build.gradle', 'w').write(g)
 print('Android configurato, versione 1.0.' + n)
