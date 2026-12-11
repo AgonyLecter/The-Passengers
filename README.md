@@ -9,7 +9,7 @@ Horror "8-like" in prima persona, single player, ambientato in un sottopasso inf
 - Una storia a frammenti: il treno 2-48 delle 23:48 del 13 novembre 1999, mai arrivato a destinazione
 - Rullino limitato e ricarica del flash: una foto sbagliata costa una vita e 10 secondi, niente spam
 - Il giro 0 è il tutorial: il corridoio normale da memorizzare, con le regole sul cartello giallo
-- 35 anomalie ben visibili (uomo appeso, figura nera in fondo, facce nel treno, qualcuno sui binari, una fila di scarpe sul bordo, un volto fuori dal finestrino, l'impiegato senza testa…)
+- 34 anomalie ben visibili (uomo appeso, figura nera in fondo, facce nel treno, qualcuno sui binari, una fila di scarpe sul bordo, un volto fuori dal finestrino, l'impiegato senza testa…)
 - 3 vite, punteggio con bonus tempo e record salvato, 3 finali, Taccuino, modalità Turno di notte
 - Italiano e inglese, telefono in orizzontale
 - Motore WebGL2 scritto da zero in stile PS1; grafica e audio generati via codice, nessun asset esterno
