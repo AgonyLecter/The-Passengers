@@ -103,3 +103,15 @@ label.opt { display: block; font-size: 13px; letter-spacing: 2px; margin: 14px 0
 .clear .row2 { display: flex; justify-content: space-between; gap: 40px; padding: 6px 0; font-size: 16px; border-bottom: 1px solid #222; } .clear .row2 b { color: #f2c21b; }
 .hearts { color: #e03020; font-size: 22px; letter-spacing: 4px; margin-top: 12px; }
 .clear .tap, .dead .tap { margin-top: 24px; font-size: 11px; color: #777; letter-spacing: 3px; animation: blink 1.6s infinite; }
+#polaroid { position: absolute; right: calc(150px + env(safe-area-inset-right)); top: 56px; width: 210px; padding: 8px 8px 10px; background: #f2eee2; color: #111; box-shadow: 0 6px 24px rgba(0, 0, 0, .8); transform: translateX(40px) rotate(8deg); opacity: 0; transition: opacity .25s, transform .35s cubic-bezier(.2, 1.4, .4, 1); pointer-events: none; text-align: center; }
+#polaroid.on { opacity: 1; transform: rotate(-4deg); }
+#polaroid img, #polaroid .noimg { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #222; filter: contrast(1.1) saturate(.85); }
+#polaroid i { position: absolute; left: 50%; top: 18%; transform: translateX(-50%) rotate(-12deg); font-style: normal; font-size: 64px; font-weight: 900; text-shadow: 0 0 6px rgba(0, 0, 0, .6); }
+#polaroid.ok i { color: #2ec050; } #polaroid.bad i { color: #e02a1a; }
+#polaroid b { display: block; margin-top: 7px; font-size: 14px; letter-spacing: 3px; } #polaroid span { display: block; font-size: 13px; margin-top: 2px; font-family: "Comic Sans MS", "Segoe Print", cursive, sans-serif; }
+#polaroid.ok b { color: #1a8a3a; } #polaroid.bad b { color: #b01a10; } #polaroid.dim b { color: #555; }
+#lvcard { position: absolute; left: 0; right: 0; top: 34%; text-align: center; opacity: 0; pointer-events: none; text-shadow: 0 0 10px #000, 0 0 3px #000; }
+#lvcard.on { animation: lvin 2.6s ease forwards; }
+#lvcard b { display: block; font-family: "Noto Serif KR", Georgia, serif; font-size: 44px; letter-spacing: 10px; color: #f2c21b; }
+#lvcard span { display: block; font-size: 15px; letter-spacing: 3px; color: #f2ecd8; margin-top: 4px; }
+@keyframes lvin { 0% { opacity: 0; transform: scale(1.15) } 15% { opacity: 1; transform: none } 75% { opacity: 1 } 100% { opacity: 0 } }

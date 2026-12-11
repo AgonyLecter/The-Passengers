@@ -91,15 +91,31 @@ function startLevel() {
   hint = null;
   if (level === 0 && !save.tut0) startHint0();
   if (level === 1 && !save.tut1) setHint(S().t1a);
+  if (level >= 1 && !final) {
+    const el = $('lvcard'), s = S();
+    el.innerHTML = `<b>${s.level} ${level}</b><span>${k} ${k === 1 ? s.toFind1 : s.toFind}</span>`;
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(lvTimer); lvTimer = setTimeout(() => el.classList.remove('on'), 2600);
+  }
   updateHUD(true);
 }
+let lvTimer;
 function rulesCfg() { const s = S(); return { key: save.lang, title: s.rulesTitle, lines: s.rules }; }
 function announce(pair) { if (mode !== 'play') return; audio.chime(); setTimeout(() => { audio.speak(pair[0], 'ko-KR'); sub(pair[1], pair[0], 4200); }, 1400); }
 let subTimer;
 function sub(txt, kr, ms = 3000) { const el = $('sub'); el.innerHTML = (kr ? `<span class="kr">${kr}</span>` : '') + txt; el.style.opacity = 1; clearTimeout(subTimer); subTimer = setTimeout(() => el.style.opacity = 0, ms); }
 
 // ---------- messaggi ----------
-let toastTimer;
+let toastTimer, polTimer, capture = false, card = null;
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { } };
+function showPolaroid(url, c) {
+  if (!c) return;
+  const el = $('polaroid');
+  el.className = c.cls;
+  el.innerHTML = `${url ? `<img src="${url}">` : '<div class="noimg"></div>'}<i>${c.cls === 'ok' ? '✔' : c.cls === 'bad' ? '✖' : ''}</i><b>${c.title}</b>${c.sub ? `<span>${c.sub}</span>` : ''}`;
+  void el.offsetWidth; el.classList.add('on');
+  clearTimeout(polTimer); polTimer = setTimeout(() => el.classList.remove('on'), c.cls === 'dim' ? 1500 : 2600);
+}
 function toast(title, subtxt = '', cls = '', ms = 1800) {
   const el = $('toast'); el.className = 'on ' + cls;
   el.innerHTML = `<b>${title}</b>${subtxt ? `<span>${subtxt}</span>` : ''}`;
@@ -200,13 +216,13 @@ function photo() {
   if (ls.anoms.length && ls.film <= 0) { toast(s.noFilm, '', 'bad', 1400); return; }
   camReady = time + RECHARGE;
   audio.click(); audio.noise(0.12, 5000, 1, 0.25, 'highpass', 0.3);
-  R.fx.white = 0.85; P.recoil = 0.5;
+  P.recoil = 0.5; capture = true; card = null; buzz(30);
   world.lights.push({ p: [P.x + Math.sin(P.yaw) * 0.8, P.y, P.z + Math.cos(P.yaw) * 0.8], c: [1, 1, 1], i: 5, base: 0, ph: 0, z: P.z, muzzle: 0.1 });
   const hit = aimed();
-  if (ls.level === 0) { toast(s.badPhoto, '', 'dim'); return; } // tutorial: niente penalità
-  if (hit && hit.id && ls.found.has(hit.id)) { toast(s.already, nm(hit.id), 'dim'); return; }
+  if (ls.level === 0) { card = { cls: 'dim', title: s.badPhoto }; return; } // tutorial: niente penalità
+  if (hit && hit.id && ls.found.has(hit.id)) { card = { cls: 'dim', title: s.already, sub: nm(hit.id) }; return; }
   ls.film--;
-  if (hit && hit.id && hit.dist > PHOTO_RANGE) { toast(s.tooFar, '', 'dim', 1400); updateHUD(true); return; }
+  if (hit && hit.id && hit.dist > PHOTO_RANGE) { card = { cls: 'dim', title: s.tooFar }; updateHUD(true); return; }
   if (hit && hit.id) found(hit.id);
   else wrongPhoto();
   updateHUD(true);
@@ -216,7 +232,7 @@ function found(id) {
   ls.found.add(id); run.found++; run.score += 100;
   save.notebook[id] = 1; if (ls.level === 1) save.tut1 = true; persist();
   if (ls.level === 1) setHint('');
-  toast(s.okPhoto, nm(id), 'ok', 2200);
+  card = { cls: 'ok', title: s.okPhoto, sub: nm(id) };
   audio.tone(660, 0.12, 'sine', 0.12, 0.4); audio.tone(990, 0.25, 'sine', 0.12, 0.4, 0.1);
   // l'anomalia "si spezza" dopo lo scatto
   if (PASS.includes(id) && ls.person) ls.person.vanish = 0;
@@ -233,7 +249,7 @@ function wrongPhoto() {
   const s = S();
   run.lives--; run.wrong++; run.score = Math.max(0, run.score - 50);
   ls.timeLeft = Math.max(1, ls.timeLeft - 10);
-  toast(s.badPhoto, s.badSub, 'bad', 1800);
+  card = { cls: 'bad', title: s.badPhoto, sub: s.badSub }; buzz([80, 40, 80]);
   audio.sting(); R.fx.red = 0.5; P.shake = 0.4;
   saveRun();
   if (run.lives <= 0) setTimeout(gameOver, 900);
@@ -260,7 +276,7 @@ function updateAttacker(dt) {
 function playerDie() {
   if (mode !== 'play') return;
   mode = 'dying'; deathT = 0;
-  audio.scream(0.8, 0.7); audio.thud(0.8);
+  audio.scream(0.8, 0.7); audio.thud(0.8); buzz(450);
   P.shake = 1; R.fx.red = 0.8; R.fx.dist = 1;
   $('hud').classList.add('hidden'); resetJoy(); readPanel(false);
   if (locked()) document.exitPointerLock();
@@ -437,7 +453,7 @@ function drawHands(dt) {
 
 // ---------- disegno ----------
 let bloodTex, shutterMesh, ropeMesh;
-function drawScene(cam, dt) {
+function drawScene(cam, dt, noHands) {
   R.begin(cam);
   world.draw(time);
   if (!bloodTex) bloodTex = TX('blood', T.blood);
@@ -454,7 +470,7 @@ function drawScene(cam, dt) {
     if (ls.person) ls.person.draw(time, cam);
     if (ls.attacker) ls.attacker.draw(time, cam);
   }
-  if (mode === 'play' || mode === 'dying') drawHands(dt);
+  if (!noHands && (mode === 'play' || mode === 'dying')) drawHands(dt);
   R.end(time);
 }
 
@@ -477,6 +493,11 @@ function frame(now) {
     updatePassenger(dt);
     updateAttacker(dt);
     updateHints(dt); updateReading();
+    if (ls.figure) {
+      const f = ls.figure, away = Math.abs(wrap(angleTo(P.x, P.z, f.x, f.z) - P.yaw));
+      if (away > 1.4 && !ls.figAway) { ls.figAway = true; const nz = Math.max(P.z + 3.5, f.z - 2.5); if (nz < f.z) { f.z = nz; audio.heel(0, 0.25); } }
+      else if (away < 0.9) ls.figAway = false;
+    }
     // serranda
     if (ls.open && ls.shutterY < world.H) ls.shutterY = Math.min(world.H, ls.shutterY + dt * 1.2);
     // timer
@@ -508,7 +529,11 @@ function frame(now) {
     cam = { x: Math.sin(t) * 0.4, y: 1.55, z: 9 + (time * 0.5) % 14, yaw: Math.sin(t * 0.7) * 0.25, pitch: 0.05, roll: 0, fov: 0.95 };
     menuPassenger(dt);
   } else cam = lastCam;
-  if (cam) { lastCam = cam; drawScene(cam, dt); }
+  if (cam) {
+    lastCam = cam;
+    if (capture) { R.fx.white = 0; drawScene(cam, dt, true); let url = ''; try { url = canvas.toDataURL('image/jpeg', 0.75); } catch (e) { } capture = false; R.fx.white = 0.85; showPolaroid(url, card); }
+    else drawScene(cam, dt);
+  }
 }
 function menuPassenger(dt) {
   if (!ls) return;
