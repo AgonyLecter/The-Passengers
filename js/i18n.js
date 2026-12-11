@@ -1,61 +1,59 @@
 // Testi IT / EN
 export const STR = {
   it: {
-    title: 'THE PASSENGERS', sub: '승객들 · I passeggeri',
     play: 'NUOVA PARTITA', cont: 'CONTINUA', notebook: 'TACCUINO', endings: 'FINALI', options: 'OPZIONI', credits: 'CREDITI', lang: 'LINGUA: ITALIANO',
-    night: 'TURNO DI NOTTE', nightOn: 'Turno di notte: ATTIVO', nightOff: 'Turno di notte: spento',
-    warnTitle: 'ATTENZIONE',
-    warn: 'Contiene violenza, sangue e immagini disturbanti.\nMeglio con le cuffie, al buio.',
-    accept: 'HO CAPITO',
-    rulesTitle: 'AVVISO AI PASSEGGERI',
-    rules: ['Questo corridoio si ripete.', 'Un impiegato passa sempre. Guardalo bene.', 'Se qualcosa è diverso, torna indietro da dove sei venuto.', 'Se tutto è uguale, prosegui fino in fondo.', 'Ogni giro giusto ti porta all\'uscita successiva. Esci dall\'8.', 'Chi uccidi resta qui.'],
-    hintWalk: 'Usa il JOYSTICK in basso a sinistra per camminare', hintLook: 'Trascina a DESTRA per guardarti intorno', hintRead: 'Leggi il cartello giallo sulla sinistra',
-    hintWalkPC: 'WASD per camminare', hintLookPC: 'Clicca, poi muovi il mouse per guardarti intorno',
-    rotate: 'Ruota il telefono in orizzontale',
-    exit: 'Uscita', guiltLabel: 'Persone uccise', stopped: 'Anomalie riconosciute', loopsT: 'Giri percorsi', timeT: 'Tempo',
-    died: 'SEI MORTO', killedBy: 'Ti ha preso:', innocent: 'ERA UNA PERSONA.',
-    wrongT: 'SBAGLIATO', wrongMissed: 'Qualcosa era diverso:', wrongNone: 'Era tutto normale.\nNon dovevi tornare indietro.', restart: 'Si ricomincia dall\'Uscita 0.',
+    night: 'TURNO DI NOTTE', nightOn: 'Turno di notte: ATTIVO', nightOff: 'Turno di notte: spento', best: 'Record',
+    warnTitle: 'ATTENZIONE', warn: 'Contiene sangue e immagini disturbanti.\nMeglio con le cuffie, al buio.', accept: 'HO CAPITO',
+    rulesTitle: 'AVVISO AL PERSONALE',
+    rules: ['Questo corridoio si ripete.', 'A ogni giro, qualcosa cambia.', 'Avvicinati, inquadra l\'anomalia e scatta.', 'Una foto sbagliata costa una vita.', 'Trovale tutte: la serranda in fondo si aprirà.', 'Non restare qui quando si spengono le luci.'],
+    level: 'GIRO', found: 'trovate', film: 'rullino',
+    t0a: 'Usa il JOYSTICK a sinistra per camminare', t0b: 'Trascina il dito a DESTRA per guardarti intorno', t0c: 'Questo è il corridoio normale. Memorizzalo bene.', t0d: 'In fondo, la serranda è aperta. Esci da lì.',
+    t1a: 'Qualcosa è cambiato. Avvicinati, inquadralo al centro e premi il pulsante della fotocamera.',
+    pc0a: 'WASD per camminare', pc0b: 'Clicca, poi muovi il mouse per guardare · clic o SPAZIO per scattare',
+    okPhoto: 'ANOMALIA', badPhoto: 'NIENTE DI STRANO', badSub: '−1 vita · −10 s', already: 'Già fotografata', tooFar: 'Troppo lontano', noFilm: 'Rullino finito', recharge: 'Il flash si sta ricaricando…',
+    open: 'La serranda si è aperta.', hurry: 'Le luci stanno per spegnersi.', dark: 'BUIO',
+    clear: 'GIRO COMPLETATO', timeBonus: 'Bonus tempo', points: 'punti',
+    died: 'TI HA PRESO', missed: 'Ti erano sfuggite:', livesLeft: 'Vite rimaste', retry: 'Riprova il giro',
+    over: 'TURNO FINITO', overSub: 'Hai finito le vite.', score: 'Punteggio', newBest: 'NUOVO RECORD',
     tapCont: 'tocca per continuare', back: 'INDIETRO', reset: 'Cancella tutti i progressi', resetQ: 'Tocca di nuovo per confermare',
     sens: 'Sensibilità', vol: 'Volume', quality: 'Grafica', qLow: 'Leggera', qHigh: 'Normale',
-    nbTitle: 'TACCUINO', nbPass: 'Passanti', nbAnom: 'Anomalie', unknown: '???',
+    nbTitle: 'TACCUINO', nbAnom: 'Anomalie fotografate', unknown: '???',
     endTitle: 'FINALI', menu: 'MENU', pause: 'PAUSA', resume: 'RIPRENDI', quit: 'ESCI AL MENU',
-    balance: 'BILANCIO', madeBy: 'Creato da AgonyApp',
-    credits_text: 'THE PASSENGERS\n승객들\n\nIdea, design e sviluppo\nAgonyApp\n\nGrafica, suono e musica generati proceduralmente.\n\nUn horror "8-like" nel sottopasso infinito.\n\nCreato da AgonyApp',
+    balance: 'BILANCIO', madeBy: 'Creato da AgonyApp', foundT: 'Anomalie trovate', wrongT: 'Foto sbagliate', timeT: 'Tempo',
+    credits_text: 'THE PASSENGERS\n승객들\n\nIdea, design e sviluppo\nAgonyApp\n\nGrafica, suono e musica generati proceduralmente.\n\nCreato da AgonyApp',
     ann: ['이번 역은 망각, 망각역입니다.', 'Questa stazione è Manggak.'],
-    annGuilt: ['무장한 남성이 통로에 있습니다. 노란 우비.', 'Un uomo armato è nel sottopasso. Impermeabile giallo.'],
-    annGuilt2: ['그를 보면 신고하십시오. 112.', 'Se lo vedete, chiamate il 112.'],
     stair: 'Le scale salgono verso la luce.',
   },
   en: {
-    title: 'THE PASSENGERS', sub: '승객들 · The Passengers',
     play: 'NEW GAME', cont: 'CONTINUE', notebook: 'NOTEBOOK', endings: 'ENDINGS', options: 'OPTIONS', credits: 'CREDITS', lang: 'LANGUAGE: ENGLISH',
-    night: 'NIGHT SHIFT', nightOn: 'Night shift: ON', nightOff: 'Night shift: off',
-    warnTitle: 'WARNING',
-    warn: 'Contains violence, blood and disturbing imagery.\nBest with headphones, in the dark.',
-    accept: 'I UNDERSTAND',
-    rulesTitle: 'NOTICE TO PASSENGERS',
-    rules: ['This corridor repeats.', 'An office worker always walks by. Watch him closely.', 'If anything is different, go back the way you came.', 'If everything is the same, keep going to the end.', 'Each correct loop takes you to the next exit. Leave by Exit 8.', 'Whoever you kill stays here.'],
-    hintWalk: 'Use the JOYSTICK at the bottom left to walk', hintLook: 'Drag on the RIGHT to look around', hintRead: 'Read the yellow sign on your left',
-    hintWalkPC: 'WASD to walk', hintLookPC: 'Click, then move the mouse to look around',
-    rotate: 'Rotate your phone to landscape',
-    exit: 'Exit', guiltLabel: 'People killed', stopped: 'Anomalies spotted', loopsT: 'Loops walked', timeT: 'Time',
-    died: 'YOU DIED', killedBy: 'It got you:', innocent: 'THAT WAS A PERSON.',
-    wrongT: 'WRONG', wrongMissed: 'Something was different:', wrongNone: 'Everything was normal.\nYou should not have turned back.', restart: 'Back to Exit 0.',
+    night: 'NIGHT SHIFT', nightOn: 'Night shift: ON', nightOff: 'Night shift: off', best: 'Best',
+    warnTitle: 'WARNING', warn: 'Contains blood and disturbing imagery.\nBest with headphones, in the dark.', accept: 'I UNDERSTAND',
+    rulesTitle: 'NOTICE TO STAFF',
+    rules: ['This corridor repeats.', 'Every loop, something changes.', 'Get close, frame the anomaly and take the shot.', 'A wrong photo costs a life.', 'Find them all: the shutter at the end will open.', 'Do not stay here when the lights go out.'],
+    level: 'LOOP', found: 'found', film: 'film',
+    t0a: 'Use the JOYSTICK on the left to walk', t0b: 'Drag on the RIGHT to look around', t0c: 'This is the normal corridor. Memorise it.', t0d: 'At the end, the shutter is open. Leave through there.',
+    t1a: 'Something has changed. Get close, frame it in the centre and press the camera button.',
+    pc0a: 'WASD to walk', pc0b: 'Click, then move the mouse to look · click or SPACE to shoot',
+    okPhoto: 'ANOMALY', badPhoto: 'NOTHING STRANGE', badSub: '−1 life · −10 s', already: 'Already photographed', tooFar: 'Too far away', noFilm: 'Out of film', recharge: 'The flash is recharging…',
+    open: 'The shutter is open.', hurry: 'The lights are about to go out.', dark: 'DARKNESS',
+    clear: 'LOOP CLEARED', timeBonus: 'Time bonus', points: 'points',
+    died: 'IT GOT YOU', missed: 'You missed:', livesLeft: 'Lives left', retry: 'Retry the loop',
+    over: 'SHIFT OVER', overSub: 'You ran out of lives.', score: 'Score', newBest: 'NEW BEST',
     tapCont: 'tap to continue', back: 'BACK', reset: 'Erase all progress', resetQ: 'Tap again to confirm',
     sens: 'Sensitivity', vol: 'Volume', quality: 'Graphics', qLow: 'Light', qHigh: 'Normal',
-    nbTitle: 'NOTEBOOK', nbPass: 'Passengers', nbAnom: 'Anomalies', unknown: '???',
+    nbTitle: 'NOTEBOOK', nbAnom: 'Anomalies photographed', unknown: '???',
     endTitle: 'ENDINGS', menu: 'MENU', pause: 'PAUSED', resume: 'RESUME', quit: 'QUIT TO MENU',
-    balance: 'RECORD', madeBy: 'Created by AgonyApp',
-    credits_text: 'THE PASSENGERS\n승객들\n\nIdea, design and development\nAgonyApp\n\nArt, sound and music generated procedurally.\n\nAn "8-like" horror in the endless underpass.\n\nCreated by AgonyApp',
+    balance: 'RECORD', madeBy: 'Created by AgonyApp', foundT: 'Anomalies found', wrongT: 'Wrong photos', timeT: 'Time',
+    credits_text: 'THE PASSENGERS\n승객들\n\nIdea, design and development\nAgonyApp\n\nArt, sound and music generated procedurally.\n\nCreated by AgonyApp',
     ann: ['이번 역은 망각, 망각역입니다.', 'This station is Manggak.'],
-    annGuilt: ['무장한 남성이 통로에 있습니다. 노란 우비.', 'An armed man is in the underpass. Yellow raincoat.'],
-    annGuilt2: ['그를 보면 신고하십시오. 112.', 'If you see him, call 112.'],
     stair: 'The stairs climb toward the light.',
   }
 };
 
 // nomi di passanti e anomalie
 export const NAMES = {
+  handprints: ['Mani di sangue sul muro', 'Bloody handprints on the wall'], hanging: ['Un uomo appeso al soffitto', 'A man hanging from the ceiling'],
+  figureEnd: ['Una figura nera in fondo', 'A black figure at the end'], bloodPool: ['Una pozza di sangue', 'A pool of blood'],
   worker: ['L\'impiegato', 'The office worker'], student: ['Studentessa', 'Student'], grandpa: ['Anziano con la spesa', 'Old man with groceries'],
   mother: ['Madre col passeggino', 'Mother with stroller'], builder: ['Operaio', 'Construction worker'], tourist: ['Turista', 'Tourist'],
   boydog: ['Ragazzo col cane', 'Boy with dog'], cleaner: ['Addetta alle pulizie', 'Cleaning lady'], stranger: ['Lo sconosciuto', 'The stranger'], double: ['Il doppio', 'The double'],
@@ -87,25 +85,19 @@ export const ENDINGS = {
   exit: {
     name: ['USCITA', 'EXIT'],
     lines: {
-      it: ['Sali le scale.', 'L\'aria è fredda. È mattina.', 'Uno schermo nella vetrina di un negozio trasmette il telegiornale.', '"SPARATORIA NEL SOTTOPASSO DI MANGGAK. IL SOSPETTATO È FUGGITO."', 'Sullo schermo c\'è una foto sgranata.', 'Un impermeabile giallo.', 'Sei tu.'],
-      en: ['You climb the stairs.', 'The air is cold. It\'s morning.', 'A screen in a shop window shows the news.', '"SHOOTING IN MANGGAK UNDERPASS. SUSPECT AT LARGE."', 'There is a grainy photo on the screen.', 'A yellow raincoat.', 'It\'s you.'] }
+      it: ['Sali le scale.', 'L\'aria è fredda. È mattina.', 'Il tuo turno è finito.', 'Riguardi le foto della notte sotto la luce del sole.', 'In ogni foto, in fondo al corridoio,', 'c\'è qualcuno che ti guarda.', 'Più vicino, una foto dopo l\'altra.'],
+      en: ['You climb the stairs.', 'The air is cold. It\'s morning.', 'Your shift is over.', 'You look through the night\'s photos in the sunlight.', 'In every photo, at the end of the corridor,', 'someone is looking at you.', 'Closer, one photo after another.'] }
   },
-  massacre: {
-    name: ['MASSACRO', 'MASSACRE'],
+  perfect: {
+    name: ['OCCHIO PERFETTO', 'PERFECT EYE'],
     lines: {
-      it: ['Le scale finiscono contro un muro di scudi.', 'Torce. Urla in coreano.', 'Su un monitor della polizia vedi il corridoio, ripreso dalle telecamere.', 'Un uomo con un impermeabile giallo cammina verso di loro.', 'Dietro di lui, il corridoio è pieno di corpi.', 'Nessuno di loro era diverso.', 'Senti lo sparo. Non lo vedi.'],
-      en: ['The stairs end against a wall of riot shields.', 'Flashlights. Shouting in Korean.', 'On a police monitor you see the corridor, from the cameras.', 'A man in a yellow raincoat walks toward them.', 'Behind him, the corridor is full of bodies.', 'None of them were different.', 'You hear the shot. You don\'t see it.'] }
+      it: ['Sali le scale.', 'In cima c\'è una stanza piena di monitor.', 'Su ognuno, il corridoio di Manggak.', 'Un biglietto sul tavolo: "Nessun errore. Sei assunto."', 'Ti siedi.', 'Sul primo monitor qualcuno entra nel corridoio.', 'Ha in mano una macchina fotografica.'],
+      en: ['You climb the stairs.', 'At the top there is a room full of monitors.', 'On each one, the Manggak corridor.', 'A note on the desk: "No mistakes. You\'re hired."', 'You sit down.', 'On the first monitor, someone enters the corridor.', 'They are holding a camera.'] }
   },
-  clean: {
-    name: ['MANI PULITE', 'CLEAN HANDS'],
+  night: {
+    name: ['TURNO DI NOTTE', 'NIGHT SHIFT'],
     lines: {
-      it: ['Sali le scale.', 'In cima c\'è un angolo. Un corridoio. Un cartello giallo.', '0번 출구 · Uscita 0.', 'Sotto, un foglio nuovo, scritto a mano:', '"Grazie. Ora tocca a te osservare."', 'Ti siedi davanti ai monitor.', 'Sul primo, un passeggero entra nel corridoio.'],
-      en: ['You climb the stairs.', 'At the top there is a corner. A corridor. A yellow sign.', 'Exit 0.', 'Below it, a new handwritten note:', '"Thank you. Now it\'s your turn to watch."', 'You sit down in front of the monitors.', 'On the first one, a passenger enters the corridor.'] }
-  },
-  secret: {
-    name: ['L\'IMPIEGATO', 'THE OFFICE WORKER'],
-    lines: {
-      it: ['L\'impiegato ti aspetta in cima alle scale.', 'Il telefono gli illumina il viso.', '"Non hai mai sparato. Nemmeno una volta."', 'Apre la valigetta. Dentro c\'è un impermeabile giallo, piegato.', '"Allora non eri tu."', 'Esci alla luce. Nessuno ti guarda.', 'Dietro di te, qualcuno scende le scale.'],
-      en: ['The office worker waits at the top of the stairs.', 'His phone lights up his face.', '"You never fired. Not once."', 'He opens the briefcase. Inside is a yellow raincoat, folded.', '"So it wasn\'t you."', 'You walk out into the light. Nobody looks at you.', 'Behind you, someone is going down the stairs.'] }
+      it: ['Non ci sono scale.', 'Il corridoio continua.', 'Le luci si spengono una alla volta.', 'Il flash illumina l\'impiegato. È proprio davanti a te.', '"Turno finito", dice.', 'Poi il flash si scarica.'],
+      en: ['There are no stairs.', 'The corridor goes on.', 'The lights go out one by one.', 'The flash lights up the office worker. He is right in front of you.', '"Shift\'s over," he says.', 'Then the flash dies.'] }
   }
 };

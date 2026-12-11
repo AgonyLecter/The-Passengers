@@ -18,6 +18,26 @@ function text(g, s, x, y, size, color, weight = 700, align = 'center', font = KR
 }
 
 export const T = {
+  handprints() { // piastrelle del muro coperte di mani insanguinate (256x192)
+    const [c, g] = cv(256, 192);
+    const wt = T.wallTile(); for (let x = 0; x < 256; x += 128) for (let y = 0; y < 192; y += 128) g.drawImage(wt, x, y, 128, 128);
+    const hand = (x, y, sc, rot) => {
+      g.save(); g.translate(x, y); g.rotate(rot); g.scale(sc, sc); g.fillStyle = `rgba(${110 + rnd() * 50},4,4,${0.75 + rnd() * 0.25})`;
+      g.beginPath(); g.ellipse(0, 0, 11, 13, 0, 0, 7); g.fill();
+      [[-9, -16, -0.4], [-3, -21, -0.1], [3, -21, 0.1], [9, -17, 0.35], [14, -2, 1.1]].forEach(([fx, fy, a]) => { g.save(); g.translate(fx, fy); g.rotate(a); g.fillRect(-2.5, -9, 5, 14); g.restore(); });
+      g.fillRect(-3, 8, 6, 14 + rnd() * 30); // colatura
+      g.restore();
+    };
+    for (let i = 0; i < 22; i++) hand(20 + rnd() * 216, 20 + rnd() * 130, 0.8 + rnd() * 0.7, (rnd() - 0.5) * 1.2);
+    return c;
+  },
+  shutter(label) { // serranda metallica a lamelle con cartello
+    const [c, g] = cv(128, 192);
+    for (let y = 0; y < 192; y += 8) { g.fillStyle = y % 16 ? '#5a5e5c' : '#6c706e'; g.fillRect(0, y, 128, 8); g.fillStyle = '#3a3c3b'; g.fillRect(0, y + 7, 128, 1); }
+    g.fillStyle = '#a01810'; g.fillRect(14, 70, 100, 44); g.fillStyle = '#f2ecd8'; g.fillRect(17, 73, 94, 38);
+    text(g, '출입금지', 64, 85, 15, '#a01810', 900); text(g, label, 64, 102, 11, '#111', 800, 'center', 'sans-serif');
+    grime(g, 128, 192, 0.5); return c;
+  },
   rules(title, lines) { // cartello giallo con le regole, appeso nel corridoio (256x320)
     const [c, g] = cv(256, 320);
     g.fillStyle = '#f2c21b'; g.fillRect(0, 0, 256, 320);
@@ -94,7 +114,7 @@ export const T = {
       text(g, `${n}번 출구`, 168, 34, 28, '#111', 900); text(g, `Exit ${n}  →`, 168, 68, 24, '#111', 800, 'center', 'sans-serif');
     }
     grime(g, 256, 96, 0.35, false);
-    if (v === 'drip') { for (let i = 0; i < 9; i++) { const x = rnd() * 256; g.fillStyle = '#5a0505'; g.fillRect(x, 70 + rnd() * 10, 3, 30); } }
+    if (v === 'drip') { g.fillStyle = '#7a0606'; g.fillRect(0, 0, 256, 10); for (let i = 0; i < 26; i++) { const x = rnd() * 256; g.fillStyle = rnd() < 0.5 ? '#6a0404' : '#8a0808'; g.fillRect(x, 0, 3 + rnd() * 5, 30 + rnd() * 66); } }
     if (v === 'upside') { const [c2, g2] = cv(256, 96); g2.translate(256, 96); g2.rotate(Math.PI); g2.drawImage(c, 0, 0); return c2; }
     return c;
   },

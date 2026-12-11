@@ -65,7 +65,7 @@ export class Person {
   headPos() { return [this.x, 1.62 * this.scaleH, this.z]; }
   draw(time, cam) {
     const L = this.L, an = this.an, s = this.scaleH;
-    const walking = this.state === 'walk' || this.state === 'attack' || this.state === 'leave';
+    const walking = !this.hang && (this.state === 'walk' || this.state === 'attack' || this.state === 'leave');
     let swing = walking ? Math.sin(this.phase) : 0;
     if (this.state === 'stop') swing = 0;
     let legAmp = 0.55, armAmp = 0.45, bob = walking ? Math.abs(Math.cos(this.phase)) * 0.035 : 0;
@@ -81,6 +81,8 @@ export class Person {
       const sy = dark ? Math.max(0.02, 1 - this.melt) : 1;
       const jitter = this.spasm > 0 ? (Math.random() - 0.5) * 0.12 * this.spasm : 0;
       root = M4.chain(M4.trans(this.x + jitter, bob, this.z), M4.rotY(this.yaw + (an === 'boyBack' ? Math.PI : 0)), M4.scale(s, s * sy, s));
+      // appeso al soffitto a testa in giù, che dondola piano
+      if (this.hang) { swing = 0; bob = 0; root = M4.chain(M4.trans(this.x, this.hang, this.z), M4.rotY(this.yaw), M4.rotX(Math.sin(time * 0.8) * 0.06), M4.rotZ(Math.PI), M4.scale(s, s, s)); }
     }
     const tint = dark ? { color: [0.15, 0.08, 0.08] } : {};
     const part = (m, mesh, material) => R.draw(mesh, m, Object.assign({}, material, tint));

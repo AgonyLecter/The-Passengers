@@ -2,16 +2,17 @@
 
 Horror "8-like" in prima persona, single player, ambientato in un sottopasso infinito della metropolitana di Seoul (stazione Manggak, linea 2).
 
-Un corridoio che si ripete, e un impiegato che passa sempre. Se qualcosa è diverso, torna indietro da dove sei venuto. Se tutto è uguale, prosegui. Ogni giro giusto ti porta all'uscita successiva: esci dall'Uscita 8. Le regole sono sul cartello giallo all'inizio del corridoio.
+**Caccia alle anomalie.** Sei di turno nel corridoio che si ripete. A ogni giro qualcosa è cambiato: avvicinati, inquadra l'anomalia e scatta una foto. Quando le hai trovate tutte, la serranda in fondo si apre e passi al giro successivo. Arriva all'Uscita 8.
 
-Hai una pistola. Non serve mai: chiunque colpisci era una persona, e resta a terra per tutta la partita.
-
-**Comandi** — Telefono: joystick in basso a sinistra per camminare, trascina a destra per guardare, pulsante pistola per sparare. PC: WASD, mouse (clicca per catturarlo), clic o Spazio per sparare, Q per girarti, Esc per la pausa.
-
-- 1 passante con 14 anomalie, 24 anomalie d'ambiente, 8 anomalie dei cadaveri
-- Sistema della Colpa, 4 finali, Taccuino, modalità Turno di notte
+- 8 giri, da 1 a 4 anomalie per giro, con il timer: se scade si spengono le luci e qualcosa ti prende
+- Rullino limitato e ricarica del flash: una foto sbagliata costa una vita e 10 secondi, niente spam
+- Il giro 0 è il tutorial: il corridoio normale da memorizzare, con le regole sul cartello giallo
+- 26 anomalie ben visibili (uomo appeso, figura nera in fondo, mani di sangue, luce rossa, cartello capovolto, l'impiegato senza testa…)
+- 3 vite, punteggio con bonus tempo e record salvato, 3 finali, Taccuino, modalità Turno di notte
 - Italiano e inglese, telefono in orizzontale
 - Motore WebGL2 scritto da zero in stile PS1; grafica e audio generati via codice, nessun asset esterno
+
+**Comandi** — Telefono: joystick in basso a sinistra per camminare, trascina a destra per guardare, pulsante fotocamera per scattare. PC: WASD, mouse (clicca per catturarlo), clic o Spazio per scattare, Q per girarti, Esc per la pausa.
 
 **Gioca dal browser:** GitHub Pages di questo repository
 **APK Android:** sezione Releases (compilato in automatico da GitHub Actions a ogni modifica)
