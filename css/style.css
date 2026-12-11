@@ -110,8 +110,15 @@ label.opt { display: block; font-size: 13px; letter-spacing: 2px; margin: 14px 0
 #polaroid.ok i { color: #2ec050; } #polaroid.bad i { color: #e02a1a; }
 #polaroid b { display: block; margin-top: 7px; font-size: 14px; letter-spacing: 3px; } #polaroid span { display: block; font-size: 13px; margin-top: 2px; font-family: "Comic Sans MS", "Segoe Print", cursive, sans-serif; }
 #polaroid.ok b { color: #1a8a3a; } #polaroid.bad b { color: #b01a10; } #polaroid.dim b { color: #555; }
-#lvcard { position: absolute; left: 0; right: 0; top: 34%; text-align: center; opacity: 0; pointer-events: none; text-shadow: 0 0 10px #000, 0 0 3px #000; }
+#lvcard { position: absolute; left: 0; right: 0; top: 13%; text-align: center; opacity: 0; pointer-events: none; text-shadow: 0 0 10px #000, 0 0 3px #000; }
 #lvcard.on { animation: lvin 2.6s ease forwards; }
 #lvcard b { display: block; font-family: "Noto Serif KR", Georgia, serif; font-size: 44px; letter-spacing: 10px; color: #f2c21b; }
 #lvcard span { display: block; font-size: 15px; letter-spacing: 3px; color: #f2ecd8; margin-top: 4px; }
 @keyframes lvin { 0% { opacity: 0; transform: scale(1.15) } 15% { opacity: 1; transform: none } 75% { opacity: 1 } 100% { opacity: 0 } }
+
+.chapter { text-align: center; max-width: 560px; }
+.chapter .cn { font-size: 12px; letter-spacing: 6px; color: #8a8a80; }
+.chapter h1 { font-family: "Noto Serif KR", Georgia, serif; font-size: 40px; letter-spacing: 8px; color: #f2c21b; margin: 8px 0 18px; text-shadow: 0 0 20px rgba(0,0,0,.9); }
+.chapter p { font-size: 16px; line-height: 1.55; color: #e8e2cc; margin: 6px 0; }
+.chapter .tap { margin-top: 28px; font-size: 11px; color: #777; letter-spacing: 3px; animation: blink 1.6s infinite; }
+.frag { margin-top: 18px; max-width: 420px; font-size: 14px; line-height: 1.5; color: #c8c0a8; font-style: italic; border-left: 3px solid #f2c21b; padding-left: 12px; text-align: left; }

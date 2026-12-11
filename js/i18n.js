@@ -6,6 +6,8 @@ export const STR = {
     warnTitle: 'ATTENZIONE', warn: 'Contiene sangue e immagini disturbanti.\nMeglio con le cuffie, al buio.', accept: 'HO CAPITO',
     rulesTitle: 'AVVISO AL PERSONALE',
     rules: ['Questo corridoio si ripete.', 'A ogni giro, qualcosa cambia.', 'Avvicinati, inquadra l\'anomalia e scatta.', 'Una foto sbagliata costa una vita.', 'Trovale tutte: la serranda in fondo si aprirà.', 'Non restare qui quando si spengono le luci.'],
+    zone: { corridor: 'CORRIDOIO', platform: 'BANCHINA', car: 'VAGONE' }, chapter: 'CAPITOLO',
+    tZone: 'Zona nuova. Guardala bene: dal prossimo giro qualcosa cambierà.', tExitP: 'L\'uscita è in fondo, sulla sinistra.', tExitC: 'L\'uscita è la porta in fondo al vagone.',
     level: 'GIRO', found: 'trovate', toFind: 'anomalie da trovare', toFind1: 'anomalia da trovare', film: 'rullino',
     t0a: 'Usa il JOYSTICK a sinistra per camminare', t0b: 'Trascina il dito a DESTRA per guardarti intorno', t0c: 'Questo è il corridoio normale. Memorizzalo bene.', t0d: 'In fondo, la serranda è aperta. Esci da lì.',
     t1a: 'Qualcosa è cambiato. Avvicinati, inquadralo al centro e premi il pulsante della fotocamera.',
@@ -30,6 +32,8 @@ export const STR = {
     warnTitle: 'WARNING', warn: 'Contains blood and disturbing imagery.\nBest with headphones, in the dark.', accept: 'I UNDERSTAND',
     rulesTitle: 'NOTICE TO STAFF',
     rules: ['This corridor repeats.', 'Every loop, something changes.', 'Get close, frame the anomaly and take the shot.', 'A wrong photo costs a life.', 'Find them all: the shutter at the end will open.', 'Do not stay here when the lights go out.'],
+    zone: { corridor: 'CORRIDOR', platform: 'PLATFORM', car: 'TRAIN CAR' }, chapter: 'CHAPTER',
+    tZone: 'New area. Study it: from the next loop, something will change.', tExitP: 'The exit is at the far end, on the left.', tExitC: 'The exit is the door at the end of the car.',
     level: 'LOOP', found: 'found', toFind: 'anomalies to find', toFind1: 'anomaly to find', film: 'film',
     t0a: 'Use the JOYSTICK on the left to walk', t0b: 'Drag on the RIGHT to look around', t0c: 'This is the normal corridor. Memorise it.', t0d: 'At the end, the shutter is open. Leave through there.',
     t1a: 'Something has changed. Get close, frame it in the centre and press the camera button.',
@@ -52,6 +56,10 @@ export const STR = {
 
 // nomi di passanti e anomalie
 export const NAMES = {
+  trainFaces: ['Volti premuti sui finestrini del treno', 'Faces pressed against the train windows'], trackFigure: ['Qualcuno in piedi sui binari', 'Someone standing on the tracks'],
+  clockWrong: ['L\'orologio gira all\'indietro', 'The clock runs backwards'], shoes: ['Scarpe sul bordo della banchina', 'Shoes at the platform edge'],
+  windowFace: ['Un volto contro il finestrino', 'A face against the window'], seatBlood: ['Un sedile coperto di sangue', 'A seat covered in blood'],
+  stroller: ['Un passeggino abbandonato', 'An abandoned stroller'], doorOpen: ['Una porta aperta in corsa', 'A door open while moving'],
   handprints: ['Mani di sangue sul muro', 'Bloody handprints on the wall'], hanging: ['Un uomo appeso al soffitto', 'A man hanging from the ceiling'],
   figureEnd: ['Una figura nera in fondo', 'A black figure at the end'], bloodPool: ['Una pozza di sangue', 'A pool of blood'],
   worker: ['L\'impiegato', 'The office worker'], student: ['Studentessa', 'Student'], grandpa: ['Anziano con la spesa', 'Old man with groceries'],
@@ -100,4 +108,33 @@ export const ENDINGS = {
       it: ['Non ci sono scale.', 'Il corridoio continua.', 'Le luci si spengono una alla volta.', 'Il flash illumina l\'impiegato. È proprio davanti a te.', '"Turno finito", dice.', 'Poi il flash si scarica.'],
       en: ['There are no stairs.', 'The corridor goes on.', 'The lights go out one by one.', 'The flash lights up the office worker. He is right in front of you.', '"Shift\'s over," he says.', 'Then the flash dies.'] }
   }
+};
+
+// la storia: un capitolo per zona, un frammento per ogni giro completato
+export const STORY = {
+  chapters: {
+    corridor: { it: ['IL CORRIDOIO', 'Stazione di Manggak, 23:40.', 'Ultimo giro d\'ispezione prima della chiusura.'], en: ['THE CORRIDOR', 'Manggak Station, 11:40 pm.', 'Last inspection round before closing.'] },
+    platform: { it: ['LA BANCHINA', '13 novembre 1999. Il treno 2-48 lascia Manggak alle 23:48 con 112 passeggeri.', 'Alla stazione successiva non arriva mai.'], en: ['THE PLATFORM', 'November 13, 1999. Train 2-48 leaves Manggak at 11:48 pm with 112 passengers.', 'It never reaches the next station.'] },
+    car: { it: ['IL VAGONE', 'Il treno è arrivato.', 'Le porte si sono chiuse dietro di te.'], en: ['THE TRAIN CAR', 'The train has arrived.', 'The doors have closed behind you.'] },
+  },
+  frags: {
+    it: ['Rapporto di turno: "Passeggero in abito scuro nel corridoio est. Sempre lo stesso, ogni notte."',
+      'Un biglietto nell\'armadietto: "Se li fotografi, se ne vanno. Non chiedermi dove."',
+      'Il manifesto "scomparso" è stato cambiato tre volte questo mese. Ogni volta con un volto diverso.',
+      'Archivio, 1999: "Treno 2-48. Ultimo segnale nella galleria tra Manggak ed Euljiro."',
+      'L\'orologio della banchina segna sempre le 23:48. Nessuno lo ripara.',
+      'Dei 112 passeggeri del 2-48 non si è trovato nessuno. Solo una macchina fotografica, sul treno vuoto.',
+      'I sedili sono ancora caldi. Come se qualcuno si fosse appena alzato.',
+      'La macchina fotografica che hai in mano ha 27 anni. Sul retro c\'è inciso il tuo nome.',
+      'Li hai fotografati tutti. Adesso sanno che qualcuno li ha visti.'],
+    en: ['Shift report: "Man in a dark suit in the east corridor. Always the same one, every night."',
+      'A note in the locker: "If you photograph them, they leave. Don\'t ask me where."',
+      'The "missing" poster was replaced three times this month. Each time with a different face.',
+      'Archive, 1999: "Train 2-48. Last signal in the tunnel between Manggak and Euljiro."',
+      'The platform clock always reads 11:48. Nobody fixes it.',
+      'None of the 112 passengers of 2-48 were ever found. Only a camera, on the empty train.',
+      'The seats are still warm. As if someone had just stood up.',
+      'The camera in your hands is 27 years old. Your name is engraved on the back.',
+      'You photographed them all. Now they know someone saw them.'],
+  },
 };

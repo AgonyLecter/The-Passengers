@@ -1,6 +1,7 @@
 // Il sottopasso: geometria della metropolitana coreana e anomalie d'ambiente
 import { M4, Builder } from './engine.js';
 import { T, rnd } from './textures.js';
+import { buildPlatform, buildCar } from './zones.js';
 
 export const STATION = { kr: '망각', en: 'Manggak' };
 export const ENV_ANOMS = ['signWrong', 'signUpside', 'signBack', 'signDrip', 'lightOff', 'lightRed', 'lightSync', 'doorAjar', 'doorKnob', 'doorKnock', 'doorExtra',
@@ -27,6 +28,23 @@ export class World {
     const black = () => ({ tex: TX('black', () => T.plain('#020202', 0)), color: [0, 0, 0] });
     const base = () => ({ tex: TX('baseb', () => T.plain('#1e1f1c', 0.4)), uv: 1 });
     const lowH = Math.min(2.2, H - 0.5);
+    const lightbox = (key, fn, x, y, z, w, h, side, emis = 0.55) => {
+      const m = M4.mul(M4.trans(x, y, z), M4.rotY(side > 0 ? -Math.PI / 2 : Math.PI / 2));
+      G(key, () => ({ tex: TX(key, fn), emis, spec: 0.6 })).box(0, 0, 0.06, w, h, 0.001, { m, unit: true, faces: 'Z' });
+      G('lbframe', () => ({ tex: TX('lbf', () => T.plain('#9a9c98', 0.3)), spec: 0.7 })).box(0, 0, 0.03, w + 0.1, h + 0.1, 0.06, { m, faces: 'xXyY' });
+    };
+    // zone diverse dal corridoio
+    this.env = cfg.env || 'corridor';
+    this.zoneUpdate = this.zoneDraw = this.dynTargets = null; this.train = null; this.sway = false; this.led = null; this.camPos = null; this.dyn = {};
+    if (this.env !== 'corridor') {
+      const ctx = { G, tile, upper, floor, ceil, black, base, lightbox, has, cfg, TX, R };
+      if (this.env === 'platform') buildPlatform(this, ctx); else buildCar(this, ctx);
+      if (cfg.night) this.lights.forEach(l => { l.base *= 0.55; l.i = l.base; });
+      if (this.led) { this.ledMesh = this.ledMesh || R.mesh(new Builder().box(0, 0, 0, 2.6, 0.32, 0.001, { unit: true, faces: 'z' })); this.ledTex = R.texFromCanvas(T.led(this.led.msg, 0, this.led.red), true, this.ledTex); }
+      for (const [k, g] of groups) this.batches.push({ mat: g.mat, mesh: R.mesh(g.b) });
+      this.bloodMesh = this.bloodMesh || R.mesh(new Builder().box(0, 0, 0, 1.6, 0.001, 1.6, { unit: true, faces: 'Y' }));
+      return;
+    }
     // pareta con aperture: segmenti lungo z
     const wall = (x, z0, z1, face) => {
       if (z1 <= z0) return; const len = z1 - z0, zc = (z0 + z1) / 2, f = face;
@@ -108,11 +126,6 @@ export class World {
     };
     sign(3.5, sv, sn, true); sign(L - 5, has('signWrong') || has('signUpside') || has('signBack') || has('signDrip') ? 'ok' : 'ok', cfg.final ? 8 : n, true);
     // insegne a parete
-    const lightbox = (key, fn, x, y, z, w, h, side, emis = 0.55) => {
-      const m = M4.mul(M4.trans(x, y, z), M4.rotY(side > 0 ? -Math.PI / 2 : Math.PI / 2));
-      G(key, () => ({ tex: TX(key, fn), emis, spec: 0.6 })).box(0, 0, 0.06, w, h, 0.001, { m, unit: true, faces: 'Z' });
-      G('lbframe', () => ({ tex: TX('lbf', () => T.plain('#9a9c98', 0.3)), spec: 0.7 })).box(0, 0, 0.03, w + 0.1, h + 0.1, 0.06, { m, faces: 'xXyY' });
-    };
     // poster con occhi: aggiornato a ogni frame
     this.dyn.eyes = has('posterEyes');
     lightbox(has('posterEyes') ? 'adEyes' : has('posterScream') ? 'adScream' : 'adClinic',
@@ -163,7 +176,7 @@ export class World {
     this.ledMesh = this.ledMesh || R.mesh(new Builder().box(0, 0, 0, 2.6, 0.32, 0.001, { unit: true, faces: 'z' }));
     this.ledTex = R.texFromCanvas(T.led(this.led.msg, 0, this.led.red), true, this.ledTex);
     G('ledframe', () => ({ tex: TX('ledf', () => T.plain('#111', 0.2)) })).box(0, H - 0.6, cfg.final ? L - 9 : zB - 0.06, 2.7, 0.42, 0.08, { faces: cfg.final ? 'zxXyY' : 'xXyY' });
-    this.ledZ = cfg.final ? L - 9 - 0.05 : zB - 0.11;
+    this.ledZ = cfg.final ? L - 9 - 0.05 : zB - 0.11; this.ledPos = [0, H - 0.6, this.ledZ];
     // telecamera
     this.camPos = [-W + 0.25, H - 0.25, L - 1];
     this.camMesh = this.camMesh || R.mesh(new Builder().box(0, 0, 0.12, 0.14, 0.12, 0.3, {}).box(0, 0.1, 0, 0.04, 0.12, 0.04));
@@ -176,7 +189,19 @@ export class World {
       G('hands', () => ({ tex: TX('handprints', T.handprints), uv: 1 })).box(0, 0, 0, 2.0, 1.5, 0.001, { m, unit: true, faces: 'Z' });
     }
     // serrande: quella d'ingresso sempre chiusa, quella d'uscita si alza a fine giro
-    this.shutterIn = [-W + 0.04, H / 2, -1.6]; this.shutterOut = [W - 0.04, H / 2, L + 1.6];
+    this.shutterIn = { p: [-W + 0.04, H / 2, -1.6], rot: 0 };
+    this.exitDef = { p: [W - 0.04, H / 2, L + 1.6], rot: 0, trigger: (x, z) => x > 2.8 };
+    this.inside = (x, z, open, final) => {
+      if (x > 1.1 && z > 5.95 && z < 7.05) return false; // distributore
+      if (x >= -1.72 && x <= 1.72 && z >= -2.7 && z <= L + 2.7) return true;
+      if (open && !final && x >= 1.5 && x <= 7.6 && z >= L + 0.9 && z <= L + 2.3) return true;
+      if (final && x >= -1.72 && x <= 1.72 && z >= L + 2.5 && z <= L + 10.2) return true;
+      return false;
+    };
+    this.pass = { x: 0.7, z0: L - 0.3, z1: -2.3, xmin: -1.4, xmax: 1.4 };
+    this.spots = { hang: { x: 0.35, z0: 13, z1: 20 }, figure: { x: -0.5, z: L - 1.2 }, pool: { x: -0.25, z0: 11, z1: 19 } };
+    this.poster = { x: 2, z: 2.4 };
+    this.startPos = { x: 0, z: 0.2 };
     // dove si trova ogni anomalia (per la fotocamera)
     const T_ = this.targets = {};
     const fz = i => this.fixtures[i];
@@ -197,14 +222,16 @@ export class World {
       const l = this.lights[i];
       let f = 1;
       if (Math.sin(time * 0.7 + l.ph * 7) > 0.985) f = Math.random() < 0.5 ? 0.25 : 1; // sfarfallio raro
-      if (A.has('lightSync') && i < this.fixtures.length) f = steps.flash > 0 ? 0.08 : 1;
       if (this.cfg.dread) f *= 0.85 + Math.sin(time * 13 + i) * 0.1;
       l.i = l.base * f * (this.blackout ? 0.04 : 1);
     }
     // LED
-    this.led.off += dt * 55;
-    this.ledAcc = (this.ledAcc || 0) + dt;
-    if (this.ledAcc > 0.08) { this.ledAcc = 0; this.R.texFromCanvas(T.led(this.led.msg, this.led.off, this.led.red), true, this.ledTex); }
+    if (this.led) {
+      this.led.off += dt * 55;
+      this.ledAcc = (this.ledAcc || 0) + dt;
+      if (this.ledAcc > 0.08) { this.ledAcc = 0; this.R.texFromCanvas(T.led(this.led.msg, this.led.off, this.led.red), true, this.ledTex); }
+    }
+    if (this.zoneUpdate) this.zoneUpdate(dt, time, player);
     // occhi del poster
     if (this.dyn.eyes) {
       const off = Math.max(-3, Math.min(3, Math.round((player.z - 5) * 0.6)));
@@ -215,7 +242,9 @@ export class World {
   draw(time) {
     const R = this.R;
     for (const b of this.batches) R.draw(b.mesh, null, b.mat);
-    R.draw(this.ledMesh, M4.trans(0, this.H - 0.6, this.ledZ), { tex: this.ledTex, emis: 1 });
+    if (this.led) R.draw(this.ledMesh, M4.trans(...this.ledPos), { tex: this.ledTex, emis: 1 });
+    if (this.zoneDraw) this.zoneDraw(time);
+    if (!this.camPos) return;
     // telecamera di sorveglianza
     const p = this.player || { x: 0, z: 0 };
     let yaw = 0.6;

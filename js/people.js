@@ -80,7 +80,7 @@ export class Person {
     } else {
       const sy = dark ? Math.max(0.02, 1 - this.melt) : 1;
       const jitter = this.spasm > 0 ? (Math.random() - 0.5) * 0.12 * this.spasm : 0;
-      root = M4.chain(M4.trans(this.x + jitter, bob, this.z), M4.rotY(this.yaw + (an === 'boyBack' ? Math.PI : 0)), M4.scale(s, s * sy, s));
+      root = M4.chain(M4.trans(this.x + jitter, bob + (this.yOff || 0), this.z), M4.rotY(this.yaw + (an === 'boyBack' ? Math.PI : 0)), M4.scale(s, s * sy, s));
       // appeso al soffitto a testa in giù, che dondola piano
       if (this.hang) { swing = 0; bob = 0; root = M4.chain(M4.trans(this.x, this.hang, this.z), M4.rotY(this.yaw), M4.rotX(Math.sin(time * 0.8) * 0.06), M4.rotZ(Math.PI), M4.scale(s, s, s)); }
     }

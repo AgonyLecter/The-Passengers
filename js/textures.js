@@ -18,6 +18,43 @@ function text(g, s, x, y, size, color, weight = 700, align = 'center', font = KR
 }
 
 export const T = {
+  trainSide(faces) { // fianco del treno: argento, fascia verde, finestrini (256x128 = 10 m x 3 m)
+    const [c, g] = cv(256, 128);
+    g.fillStyle = '#9aa0a2'; g.fillRect(0, 0, 256, 128);
+    g.fillStyle = '#0d7a3e'; g.fillRect(0, 86, 256, 10); g.fillStyle = '#d8dcd8'; g.fillRect(0, 96, 256, 3);
+    for (let i = 0; i < 4; i++) {
+      const x = 12 + i * 62; g.fillStyle = '#20282c'; g.fillRect(x, 26, 44, 40);
+      g.fillStyle = 'rgba(255,250,220,0.35)'; g.fillRect(x, 26, 44, 40);
+      if (faces) { // volti pallidi premuti sul vetro
+        for (let f = 0; f < 3; f++) { const fx = x + 4 + f * 13, fy = 36 + (f % 2) * 6; g.fillStyle = '#d8d0c4'; g.fillRect(fx, fy, 11, 14); g.fillStyle = '#000'; g.fillRect(fx + 2, fy + 4, 3, 3); g.fillRect(fx + 7, fy + 4, 3, 3); g.fillRect(fx + 3, fy + 10, 5, 2); }
+      } else if (rnd() < 0.5) { g.fillStyle = '#3a3a40'; g.fillRect(x + 14 + rnd() * 10, 44, 12, 22); g.fillRect(x + 17 + rnd() * 6, 34, 8, 9); }
+    }
+    g.fillStyle = '#6a7072'; g.fillRect(0, 0, 3, 128); g.fillRect(253, 0, 3, 128);
+    grime(g, 256, 128, 0.3, false); return c;
+  },
+  clock(ang) { // orologio da banchina: ang = [ore, minuti] in radianti
+    const [c, g] = cv(96, 96);
+    g.fillStyle = '#1a1a1a'; g.fillRect(0, 0, 96, 96);
+    g.fillStyle = '#f2eee2'; g.beginPath(); g.arc(48, 48, 42, 0, 7); g.fill();
+    g.fillStyle = '#222'; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.fillRect(48 + Math.sin(a) * 36 - 2, 48 - Math.cos(a) * 36 - 2, 4, 4); }
+    const hand = (a, len, w, col) => { g.save(); g.translate(48, 48); g.rotate(a); g.fillStyle = col; g.fillRect(-w / 2, -len, w, len + 6); g.restore(); };
+    hand(ang[0], 22, 5, '#111'); hand(ang[1], 34, 3, '#111'); g.fillStyle = '#a01010'; g.beginPath(); g.arc(48, 48, 4, 0, 7); g.fill();
+    return c;
+  },
+  tunnel() { // cemento scuro della galleria
+    const [c, g] = cv(64, 64); g.fillStyle = '#2a2a28'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#222220'; for (let y = 0; y < 64; y += 16) g.fillRect(0, y, 64, 2);
+    grime(g, 64, 64, 1.0); return c;
+  },
+  seat() { // sedile imbottito blu della metropolitana
+    const [c, g] = cv(64, 32); g.fillStyle = '#2a4a8a'; g.fillRect(0, 0, 64, 32);
+    g.fillStyle = '#1e3a70'; for (let x = 0; x < 64; x += 9) g.fillRect(x, 0, 1, 32);
+    grime(g, 64, 32, 0.4, false); return c;
+  },
+  carWall() { // pannello interno del vagone
+    const [c, g] = cv(64, 64); g.fillStyle = '#c8ccc4'; g.fillRect(0, 0, 64, 64);
+    g.fillStyle = '#b4b8b0'; g.fillRect(0, 62, 64, 2); grime(g, 64, 64, 0.3, false); return c;
+  },
   handprints() { // piastrelle del muro coperte di mani insanguinate (256x192)
     const [c, g] = cv(256, 192);
     const wt = T.wallTile(); for (let x = 0; x < 256; x += 128) for (let y = 0; y < 192; y += 128) g.drawImage(wt, x, y, 128, 128);

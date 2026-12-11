@@ -4,7 +4,8 @@ import { T } from './textures.js';
 import { Audio } from './audio.js';
 import { World } from './world.js';
 import { Person, initPeople } from './people.js';
-import { STR, NAMES, ENDINGS } from './i18n.js';
+import { STR, NAMES, ENDINGS, STORY } from './i18n.js';
+import { ZONE_ANOMS } from './zones.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('c');
@@ -18,7 +19,7 @@ const audio = new Audio();
 const world = new World(R, TX);
 
 // ---------- salvataggi ----------
-const SAVE_KEY = 'tp_save_v2', RUN_KEY = 'tp_run_v2';
+const SAVE_KEY = 'tp_save_v2', RUN_KEY = 'tp_run_v3';
 const load = (k, d) => { try { return Object.assign(d, JSON.parse(localStorage.getItem(k)) || {}); } catch (e) { return d; } };
 const save = load(SAVE_KEY, { warned: false, lang: (navigator.language || 'it').startsWith('it') ? 'it' : 'en', sens: 1, vol: 0.8, quality: 'high', night: false, notebook: {}, endings: {}, tut0: false, tut1: false, best: 0 });
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } };
@@ -28,16 +29,24 @@ const nm = id => (NAMES[id] || [id, id])[LI()];
 audio.vol = save.vol; R.scale = save.quality === 'low' ? 0.3 : 0.42; R.resize();
 
 // ---------- regole del gioco ----------
-const LAST = 8;                                   // giri con anomalie: 1..8, poi le scale
-const COUNTS = [0, 1, 1, 2, 2, 3, 3, 3, 4];       // anomalie per giro
+// la partita: tre zone, ognuna con un giro di prova (n = 0) e tre giri con anomalie, poi le scale
+const STAGES = [
+  { zone: 'corridor', n: 0, k: 0 }, { zone: 'corridor', n: 1, k: 1 }, { zone: 'corridor', n: 2, k: 1 }, { zone: 'corridor', n: 3, k: 2 },
+  { zone: 'platform', n: 0, k: 0 }, { zone: 'platform', n: 4, k: 2 }, { zone: 'platform', n: 5, k: 2 }, { zone: 'platform', n: 6, k: 3 },
+  { zone: 'car', n: 0, k: 0 }, { zone: 'car', n: 7, k: 3 }, { zone: 'car', n: 8, k: 3 }, { zone: 'car', n: 9, k: 4 },
+  { zone: 'corridor', n: 0, k: 0, final: true },
+];
+const LAST = 9;                                   // giri con anomalie
 const MAX_LIVES = 3, PHOTO_RANGE = 9, RECHARGE = 1.3;
-// tutte le anomalie si vedono bene; le "sottili" arrivano solo dal giro 4
-const ENV = ['signUpside', 'signBack', 'signDrip', 'signWrong', 'lightRed', 'lightOff', 'doorAjar', 'posterScream', 'posterEyes', 'vendRed', 'vendFace', 'ledBehind', 'handprints', 'hanging', 'figureEnd', 'bloodPool'];
 const PASS = ['headback', 'noHead', 'tall', 'longArms', 'blank', 'boyBack', 'doubleA', 'trail', 'black', 'smile'];
-const SUBTLE = ['signWrong', 'lightOff', 'posterEyes', 'vendFace', 'blank', 'boyBack', 'black', 'smile'];
+const ENV = [...new Set(Object.values(ZONE_ANOMS).flat())];
+// anomalie meno evidenti: mai nel primo giro di una zona
+const SUBTLE = ['signWrong', 'lightOff', 'posterEyes', 'vendFace', 'blank', 'boyBack', 'black', 'smile', 'shoes', 'clockWrong'];
 const ALL = [...ENV, ...PASS];
+// anomalie che non devono comparire insieme (stesso oggetto)
 const SLOT = id => id.startsWith('sign') ? 'sign' : id.startsWith('light') ? 'light' : id.startsWith('poster') ? 'poster' : id.startsWith('vend') ? 'vend' : PASS.includes(id) ? 'pass' : id;
 const timeFor = k => Math.round((35 + 22 * k) * (run.night ? 0.75 : 1));
+const stage = () => STAGES[Math.min(run.level, STAGES.length - 1)];
 
 // ---------- stato ----------
 const P = { x: 0, y: 1.62, z: 0.2, yaw: 0, pitch: 0, turnT: 0, turnFrom: 0, stepAcc: 0, bob: 0, recoil: 0, shake: 0, jMv: 0, jStrafe: 0 };
@@ -50,12 +59,13 @@ function newRun() {
   saveRun();
 }
 const pick = a => a[Math.floor(Math.random() * a.length)];
-function genAnoms(level) {
+function genAnoms(st) {
   if (window.__forceAnoms) { const f = window.__forceAnoms; window.__forceAnoms = null; return f; } // solo per i test
-  let k = COUNTS[level] || 0; if (run.night && k) k = Math.min(4, k + 1);
-  let pool = ALL.filter(a => level >= 4 || !SUBTLE.includes(a)).filter(a => !run.prev.includes(a));
+  let k = st.k; if (run.night && k) k = Math.min(4, k + 1);
+  const firstOfZone = STAGES[run.level - 1] && STAGES[run.level - 1].k === 0;
+  let pool = [...ZONE_ANOMS[st.zone], ...PASS].filter(a => !(firstOfZone || st.n < 3) || !SUBTLE.includes(a)).filter(a => !run.prev.includes(a));
   const out = [], slots = new Set();
-  for (let tries = 0; out.length < k && tries < 200; tries++) {
+  for (let tries = 0; out.length < k && tries < 300; tries++) {
     const a = pick(pool); if (slots.has(SLOT(a))) continue;
     out.push(a); slots.add(SLOT(a));
   }
@@ -65,39 +75,52 @@ function genAnoms(level) {
 
 // ---------- giro ----------
 function startLevel() {
-  const level = run.level, final = level > LAST;
-  const anoms = final ? [] : genAnoms(level);
-  const envAnoms = anoms.filter(a => ENV.includes(a));
-  world.build({ loop: final ? 8 : level, anoms: envAnoms, final, night: run.night, rules: rulesCfg() });
+  const st = stage(), final = !!st.final;
+  const anoms = final ? [] : genAnoms(st);
+  const envAnoms = anoms.filter(a => !PASS.includes(a));
+  world.build({ env: st.zone, loop: final ? LAST : st.n, anoms: envAnoms, final, night: run.night, rules: rulesCfg() });
   R.lights = world.lights;
-  const L = world.L;
-  const k = anoms.length;
+  const k = anoms.length, sp = world.spots, rr = (a, b) => a + Math.random() * (b - a);
   ls = {
-    level, final, anoms, found: new Set(), film: k + 2, timer: k > 0, timeLeft: k ? timeFor(k) : 0, open: k === 0 && !final, shutterY: k === 0 && !final ? world.H : 0,
+    level: run.level, n: st.n, zone: st.zone, final, anoms, found: new Set(), film: k + 2, timer: k > 0, timeLeft: k ? timeFor(k) : 0, open: k === 0 && !final, shutterY: k === 0 && !final ? 3 : 0,
     pAnom: anoms.find(a => PASS.includes(a)) || null, person: null, pTimer: 2 + Math.random() * 2, hurried: false, blackout: false, attacker: null,
-    hang: null, figure: null, pool: null, trailT: 0, startT: time,
+    hang: null, figure: null, pool: null, track: null, trailT: 0, startT: time,
   };
-  if (anoms.includes('hanging')) { const h = new Person('builder', null, { x: 0.35, z: 13 + Math.random() * 7, yaw: Math.PI }); h.hang = world.H - 0.25; h.state = 'stop'; h.setFace('dead'); ls.hang = h;
+  if (anoms.includes('hanging')) { const h = new Person('builder', null, { x: sp.hang.x, z: rr(sp.hang.z0, sp.hang.z1), yaw: Math.PI }); h.hang = world.H - 0.25; h.state = 'stop'; h.setFace('dead'); ls.hang = h;
     world.lights.push({ p: [h.x, 1.0, h.z - 1.2], c: [1, 0.92, 0.8], i: 1.1, base: 1.1, ph: 4, z: h.z }); }
-  if (anoms.includes('figureEnd')) { const f = new Person('stranger', null, { x: -0.5, z: L - 1.2, yaw: Math.PI }); f.state = 'stop'; f.setFace('black'); ls.figure = f; }
-  if (anoms.includes('bloodPool')) ls.pool = { x: -0.25, z: 11 + Math.random() * 8 };
+  if (anoms.includes('figureEnd')) { const f = new Person('stranger', null, { x: sp.figure.x, z: sp.figure.z, yaw: Math.PI }); f.state = 'stop'; f.setFace('black'); ls.figure = f; }
+  if (anoms.includes('bloodPool')) ls.pool = { x: sp.pool.x, z: rr(sp.pool.z0, sp.pool.z1) };
+  if (anoms.includes('trackFigure')) { const t = new Person('student', null, { x: sp.track.x, z: rr(sp.track.z0, sp.track.z1), yaw: Math.PI }); t.yOff = sp.track.y; t.state = 'stop'; t.setFace('blank'); ls.track = t;
+    world.lights.push({ p: [t.x - 1.0, 1.0, t.z - 1.5], c: [0.9, 0.95, 1], i: 1.6, base: 1.6, ph: 7, z: t.z }); }
+  world.onTrain = () => { if (mode === 'play') { audio.noise(6, 110, 0.6, 0.45, 'lowpass', 0.7); audio.noise(4, 900, 0.8, 0.08, 'bandpass', 0.6, 0, 1.2); if (world.train.faces) setTimeout(() => audio.scream(0.15, 0.6), 1800); } };
   decals = [];
-  P.x = 0; P.z = 0.2; P.yaw = 0; P.pitch = 0; P.y = 1.62; P.turnT = 0;
-  audio.setTension(Math.min(1, level / 10));
+  P.x = world.startPos.x; P.z = world.startPos.z; P.yaw = 0; P.pitch = 0; P.y = 1.62; P.turnT = 0;
+  audio.setTension(Math.min(1, st.n / 11));
   saveRun();
-  if (final) setTimeout(() => toast(S().stair, '', 'dim', 3000), 1200);
-  else if (Math.random() < 0.3 || level === 0) setTimeout(() => announce(S().ann), 1800);
-  // tutorial
-  hint = null;
-  if (level === 0 && !save.tut0) startHint0();
-  if (level === 1 && !save.tut1) setHint(S().t1a);
-  if (level >= 1 && !final) {
-    const el = $('lvcard'), s = S();
-    el.innerHTML = `<b>${s.level} ${level}</b><span>${k} ${k === 1 ? s.toFind1 : s.toFind}</span>`;
+  const s = S();
+  if (final) setTimeout(() => toast(s.stair, '', 'dim', 3000), 1200);
+  else if (Math.random() < 0.3 || run.level === 0) setTimeout(() => announce(s.ann), 1800);
+  // tutorial e cartellini
+  hint = null; setHint('');
+  if (run.level === 0 && !save.tut0) startHint0();
+  else if (k === 0 && !final) setHint(st.zone === 'platform' ? `${s.tZone} ${s.tExitP}` : st.zone === 'car' ? `${s.tZone} ${s.tExitC}` : '');
+  if (st.n === 1 && !save.tut1) setHint(s.t1a);
+  if (k > 0) {
+    const el = $('lvcard');
+    el.innerHTML = `<b>${s.level} ${st.n}</b><span>${k} ${k === 1 ? s.toFind1 : s.toFind}</span>`;
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     clearTimeout(lvTimer); lvTimer = setTimeout(() => el.classList.remove('on'), 2600);
   }
   updateHUD(true);
+}
+// capitolo all'ingresso di ogni zona
+function chapterCard(then) {
+  const st = stage(), ch = STORY.chapters[st.zone][save.lang], s = S();
+  const num = { corridor: 1, platform: 2, car: 3 }[st.zone];
+  mode = 'chapter'; $('hud').classList.add('hidden'); R.fx.fade = 0.9;
+  screen(`<div class="chapter"><div class="cn">${s.chapter} ${num}</div><h1>${ch[0]}</h1>${ch.slice(1).map(l => `<p>${l}</p>`).join('')}<div class="tap">${s.tapCont}</div></div>`);
+  audio.sting();
+  setTimeout(() => { $('screen').onclick = () => { $('screen').onclick = null; screen(''); R.fx.fade = 0; mode = 'play'; $('hud').classList.remove('hidden'); then(); }; }, 900);
 }
 let lvTimer;
 function rulesCfg() { const s = S(); return { key: save.lang, title: s.rulesTitle, lines: s.rules }; }
@@ -140,7 +163,7 @@ function updateHUD(force) {
   if (!run || !ls) return;
   hudAcc += 1; if (!force && hudAcc % 6) return;
   const s = S();
-  $('hLevel').textContent = ls.final ? '' : `${s.level} ${ls.level}`;
+  $('hLevel').textContent = ls.final ? '' : ls.n ? `${s.level} ${ls.n}` : s.zone[ls.zone];
   $('hLives').textContent = '♥'.repeat(Math.max(0, run.lives)) + '♡'.repeat(Math.max(0, MAX_LIVES - run.lives));
   const k = ls.anoms.length;
   $('hFound').textContent = k ? `${ls.found.size}/${k} ${s.found}` : '';
@@ -153,10 +176,10 @@ function updateHUD(force) {
 
 // ---------- passante ----------
 function spawnPassenger() {
-  const L = world.L, an = ls.found.has(ls.pAnom) ? null : ls.pAnom;
+  const pa = world.pass, an = ls.found.has(ls.pAnom) ? null : ls.pAnom;
   const type = an === 'doubleA' ? 'double' : 'worker';
-  const p = new Person(type, an, { x: 0.7, z: L - 0.3, yaw: Math.PI });
-  p.lane = 0.7; if (run.night) p.speed *= 1.2;
+  const p = new Person(type, an, { x: pa.x, z: pa.z0, yaw: Math.PI });
+  p.lane = pa.x; if (run.night) p.speed *= 1.2;
   ls.person = p;
 }
 function angleTo(ax, az, bx, bz) { return Math.atan2(bx - ax, bz - az); }
@@ -177,16 +200,19 @@ function updatePassenger(dt) {
   p.headYaw += (want - p.headYaw) * Math.min(1, dt * 4);
   // corsia: evita il giocatore
   const ahead = p.z - P.z;
-  if (ahead > 0 && ahead < 6 && Math.abs(P.x - p.lane) < 0.75) p.lane = Math.max(-1.4, Math.min(1.4, P.x > 0 ? P.x - 0.85 : P.x + 0.85));
+  const pa = world.pass;
+  if (ahead > 0 && ahead < 6 && Math.abs(P.x - p.lane) < 0.75) { const a = P.x - 0.85, b = P.x + 0.85; p.lane = Math.max(pa.xmin, Math.min(pa.xmax, a >= pa.xmin ? a : b)); }
   p.x += (p.lane - p.x) * Math.min(1, dt * 2.5);
   p.yaw = Math.PI; p.z -= p.speed * dt;
-  if (p.z < -2.3) { ls.person = null; ls.pTimer = 4 + Math.random() * 4; }
+  if (p.z < world.pass.z1) { ls.person = null; ls.pTimer = 4 + Math.random() * 4; }
 }
 
 // ---------- fotocamera ----------
 function camDir() { return [Math.sin(P.yaw) * Math.cos(P.pitch), Math.sin(P.pitch), Math.cos(P.yaw) * Math.cos(P.pitch)]; }
 function targetsOf(id) {
   if (world.targets[id]) return world.targets[id];
+  if (world.dynTargets) { const d = world.dynTargets(id, P); if (d.length) return d; }
+  if (id === 'trackFigure' && ls.track) return [[ls.track.x, ls.track.yOff + 1.0, ls.track.z, 0.8]];
   if (id === 'hanging' && ls.hang) return [[ls.hang.x, ls.hang.hang - 1.0, ls.hang.z, 0.8]];
   if (id === 'figureEnd' && ls.figure) return [[ls.figure.x, 1.0, ls.figure.z, 0.8]];
   if (id === 'bloodPool' && ls.pool) return [[ls.pool.x, 0, ls.pool.z, 1.2]];
@@ -219,7 +245,7 @@ function photo() {
   P.recoil = 0.5; capture = true; card = null; buzz(30);
   world.lights.push({ p: [P.x + Math.sin(P.yaw) * 0.8, P.y, P.z + Math.cos(P.yaw) * 0.8], c: [1, 1, 1], i: 5, base: 0, ph: 0, z: P.z, muzzle: 0.1 });
   const hit = aimed();
-  if (ls.level === 0) { card = { cls: 'dim', title: s.badPhoto }; return; } // tutorial: niente penalità
+  if (!ls.anoms.length) { card = { cls: 'dim', title: s.badPhoto }; return; } // giri di prova: niente penalità
   if (hit && hit.id && ls.found.has(hit.id)) { card = { cls: 'dim', title: s.already, sub: nm(hit.id) }; return; }
   ls.film--;
   if (hit && hit.id && hit.dist > PHOTO_RANGE) { card = { cls: 'dim', title: s.tooFar }; updateHUD(true); return; }
@@ -230,14 +256,15 @@ function photo() {
 function found(id) {
   const s = S();
   ls.found.add(id); run.found++; run.score += 100;
-  save.notebook[id] = 1; if (ls.level === 1) save.tut1 = true; persist();
-  if (ls.level === 1) setHint('');
+  save.notebook[id] = 1; if (ls.n === 1) save.tut1 = true; persist();
+  setHint('');
   card = { cls: 'ok', title: s.okPhoto, sub: nm(id) };
   audio.tone(660, 0.12, 'sine', 0.12, 0.4); audio.tone(990, 0.25, 'sine', 0.12, 0.4, 0.1);
   // l'anomalia "si spezza" dopo lo scatto
   if (PASS.includes(id) && ls.person) ls.person.vanish = 0;
   if (id === 'hanging') setTimeout(() => { if (ls) ls.hang = null; }, 500);
   if (id === 'figureEnd') setTimeout(() => { if (ls) ls.figure = null; }, 500);
+  if (id === 'trackFigure') setTimeout(() => { if (ls) ls.track = null; }, 500);
   if (ls.found.size === ls.anoms.length) {
     ls.open = true; audio.whoosh(); setTimeout(() => audio.chime(), 400);
     setTimeout(() => toast(s.open, '', 'ok', 2200), 2300);
@@ -299,7 +326,7 @@ function gameOver() {
   try { localStorage.removeItem(RUN_KEY); } catch (e) { }
   R.fx.fade = 0.8;
   screen(`<div class="panel" style="text-align:center"><h2 style="color:#c01010">${s.over}</h2><p>${s.overSub}</p>
-    <div class="stat"><span>${s.level}</span><b>${run.level}</b></div>
+    <div class="stat"><span>${s.level}</span><b>${stage().n || '-'}</b></div>
     <div class="stat"><span>${s.score}</span><b>${run.score}</b></div>
     <div class="stat"><span>${s.best}</span><b>${save.best}</b></div>
     ${nb ? `<p style="color:#f2c21b;letter-spacing:3px">${s.newBest}</p>` : ''}
@@ -312,21 +339,31 @@ function gameOver() {
 function levelClear() {
   if (transitioning) return; transitioning = true;
   const s = S();
-  if (ls.level === 0) { save.tut0 = true; persist(); setHint(''); }
+  if (ls.level === 0) { save.tut0 = true; persist(); }
+  setHint('');
+  const intro = !ls.anoms.length;
   const bonus = ls.timer ? Math.floor(ls.timeLeft) * 5 : 0;
-  run.score += bonus; run.lives = Math.min(MAX_LIVES, run.lives + (ls.level > 0 ? 1 : 0));
+  run.score += bonus; if (!intro) run.lives = Math.min(MAX_LIVES, run.lives + 1);
   fade(true); audio.whoosh();
   setTimeout(() => {
     transitioning = false;
-    if (ls.level === 0) { run.level++; startLevel(); fade(false); return; }
-    mode = 'clear'; $('hud').classList.add('hidden'); fade(false); R.fx.fade = 0.7;
-    screen(`<div class="clear"><h1>${s.clear}</h1><div class="lv">${s.level} ${ls.level} / ${LAST}</div>
+    if (intro) { run.level++; saveRun(); enterStage(); fade(false); return; }
+    mode = 'clear'; $('hud').classList.add('hidden'); fade(false); R.fx.fade = 0.75;
+    const frag = STORY.frags[save.lang][ls.n - 1];
+    screen(`<div class="clear"><h1>${s.clear}</h1><div class="lv">${s.level} ${ls.n} / ${LAST}</div>
       ${bonus ? `<div class="row2"><span>${s.timeBonus}</span><b>+${bonus}</b></div>` : ''}
       <div class="row2"><span>${s.score}</span><b>${run.score}</b></div>
-      <div class="hearts">${'♥'.repeat(run.lives)}</div><div class="tap">${s.tapCont}</div></div>`);
+      <div class="hearts">${'♥'.repeat(run.lives)}</div>
+      ${frag ? `<div class="frag">${frag}</div>` : ''}<div class="tap">${s.tapCont}</div></div>`);
     run.level++; saveRun();
-    setTimeout(() => { $('screen').onclick = () => { $('screen').onclick = null; resume(); }; }, 600);
+    setTimeout(() => { $('screen').onclick = () => { $('screen').onclick = null; screen(''); R.fx.fade = 0; mode = 'play'; $('hud').classList.remove('hidden'); enterStage(); }; }, 600);
   }, 450);
+}
+// entra nella tappa corrente: costruisce il giro e, se è l'inizio di una zona, mostra il capitolo
+function enterStage() {
+  startLevel();
+  const st = stage();
+  if (!st.final && st.k === 0) chapterCard(() => { });
 }
 function fade(on) { $('flash').style.opacity = on ? 1 : 0; }
 
@@ -390,14 +427,7 @@ addEventListener('resize', () => R.resize());
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pauseMenu(); });
 
 // ---------- movimento e collisioni ----------
-function inside(x, z) {
-  const L = world.L, F = ls && ls.final;
-  if (x > 1.1 && z > 5.95 && z < 7.05) return false; // distributore
-  if (x >= -1.72 && x <= 1.72 && z >= -2.7 && z <= L + 2.7) return true;
-  if (ls && ls.open && !F && x >= 1.5 && x <= 7.6 && z >= L + 0.9 && z <= L + 2.3) return true;
-  if (F && x >= -1.72 && x <= 1.72 && z >= L + 2.5 && z <= L + 10.2) return true;
-  return false;
-}
+function inside(x, z) { return world.inside(x, z, ls && ls.open, ls && ls.final); }
 function movePlayer(dt) {
   let mv = P.jMv, strafe = P.jStrafe;
   if (keys.KeyW || keys.ArrowUp) mv = 1; if (keys.KeyS || keys.ArrowDown) mv = -1;
@@ -419,7 +449,7 @@ function movePlayer(dt) {
   P.y = 1.62 + Math.sin(P.bob) * 0.025 * (sp ? 1 : 0);
   if (ls.final && P.z > L + 3.05) P.y += Math.min(2.88, (P.z - (L + 3.05)) * 0.6);
   if (!transitioning && mode === 'play') {
-    if (!ls.final && P.x > 2.8) levelClear();
+    if (!ls.final && ls.open && world.exitDef.trigger(P.x, P.z)) levelClear();
     else if (ls.final && P.z > L + 9.2) startEnding();
   }
 }
@@ -460,12 +490,13 @@ function drawScene(cam, dt, noHands) {
   if (!shutterMesh) shutterMesh = R.mesh(new Builder().box(0, 0, 0, 0.05, 3.0, 2.0, { unit: true }));
   if (ls && world.shutterIn) {
     const stex = TX('shutter_' + save.lang, () => T.shutter(save.lang === 'it' ? 'CHIUSO' : 'CLOSED'));
-    R.draw(shutterMesh, M4.trans(...world.shutterIn), { tex: stex, spec: 0.6 });
-    const so = world.shutterOut;
-    if (ls.shutterY < 2.95) R.draw(shutterMesh, M4.trans(so[0], so[1] + ls.shutterY, so[2]), { tex: stex, spec: 0.6 });
+    const si = world.shutterIn, so = world.exitDef;
+    R.draw(shutterMesh, M4.chain(M4.trans(...si.p), M4.rotY(si.rot)), { tex: stex, spec: 0.6 });
+    if (ls.shutterY !== undefined && ls.shutterY < 2.95) R.draw(shutterMesh, M4.chain(M4.trans(so.p[0], so.p[1] + ls.shutterY, so.p[2]), M4.rotY(so.rot)), { tex: stex, spec: 0.6 });
     for (const d of decals) R.draw(world.bloodMesh, M4.chain(M4.trans(d.x, 0.006, d.z), M4.scale(d.s, 1, d.s)), { tex: bloodTex, spec: 2 });
     if (ls.pool) R.draw(world.bloodMesh, M4.chain(M4.trans(ls.pool.x, 0.005, ls.pool.z), M4.scale(2.4, 1, 2.8)), { tex: bloodTex, spec: 2, color: [1.6, 0.9, 0.9] });
     if (ls.hang) { ls.hang.yaw = Math.PI + Math.sin(time * 0.35) * 1.4; if (!ropeMesh) ropeMesh = R.mesh(new Builder().box(0, 0, 0, 0.03, 0.3, 0.03)); R.draw(ropeMesh, M4.trans(ls.hang.x, world.H - 0.12, ls.hang.z), { tex: TX('rope', () => T.plain('#6a5a3a', 0.4)) }); ls.hang.draw(time, cam); }
+    if (ls.track) { ls.track.yaw = angleTo(ls.track.x, ls.track.z, cam.x, cam.z); ls.track.draw(time, cam); }
     if (ls.figure) { ls.figure.yaw = angleTo(ls.figure.x, ls.figure.z, cam.x, cam.z); ls.figure.draw(time, cam); }
     if (ls.person) ls.person.draw(time, cam);
     if (ls.attacker) ls.attacker.draw(time, cam);
@@ -499,7 +530,7 @@ function frame(now) {
       else if (away < 0.9) ls.figAway = false;
     }
     // serranda
-    if (ls.open && ls.shutterY < world.H) ls.shutterY = Math.min(world.H, ls.shutterY + dt * 1.2);
+    if (ls.open && ls.shutterY < 3) ls.shutterY = Math.min(3, ls.shutterY + dt * 1.2);
     // timer
     if (ls.timer && !ls.open && !ls.blackout) {
       ls.timeLeft -= dt;
@@ -508,12 +539,13 @@ function frame(now) {
       if (ls.timeLeft <= 0) blackout();
     }
     updateHUD();
+    if (world.sway && Math.random() < dt * 0.5) audio.noise(0.25, 140, 1, 0.12, 'lowpass', 0.3); // sferragliare del treno
     R.fx.red = Math.max(0, R.fx.red - dt * 0.6);
     R.fx.dist = Math.max(0, R.fx.dist - dt);
     R.fx.noise = ls.blackout ? 0.08 : ls.hurried ? 0.04 : 0;
     P.shake = Math.max(0, P.shake - dt * 2);
     world.update(dt, time, P, flashSteps);
-    cam = { x: P.x + (Math.random() - 0.5) * P.shake * 0.05, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch + (Math.random() - 0.5) * P.shake * 0.04, roll: Math.sin(P.bob * 0.5) * 0.006, fov: 1.0 };
+    cam = { x: P.x + (Math.random() - 0.5) * P.shake * 0.05, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch + (Math.random() - 0.5) * P.shake * 0.04, roll: Math.sin(P.bob * 0.5) * 0.006 + (world.sway ? Math.sin(time * 1.3) * 0.012 : 0), fov: 1.0 };
   } else if (mode === 'dying') {
     deathT += dt;
     const a = ls.attacker;
@@ -542,7 +574,6 @@ function menuPassenger(dt) {
 }
 
 // ---------- cartello leggibile da vicino ----------
-const POSTER = { x: 2, z: 2.4 };
 let reading = false;
 function readPanel(on) {
   if (on === reading) return; reading = on;
@@ -551,8 +582,9 @@ function readPanel(on) {
   el.classList.toggle('on', on);
 }
 function updateReading() {
-  const d = Math.hypot(POSTER.x - P.x, POSTER.z - P.z);
-  const facing = Math.abs(wrap(angleTo(P.x, P.z, POSTER.x, POSTER.z) - P.yaw)) < 0.6;
+  const po = world.poster; if (!po) { readPanel(false); return; }
+  const d = Math.hypot(po.x - P.x, po.z - P.z);
+  const facing = Math.abs(wrap(angleTo(P.x, P.z, po.x, po.z) - P.yaw)) < 0.6;
   readPanel(mode === 'play' && !ls.final && d < 3.4 && facing);
 }
 
@@ -575,13 +607,13 @@ function mainMenu() {
   const canCont = saved && saved.level > 0 && saved.lives > 0 && !saved.done;
   const anyEnd = Object.keys(save.endings).length > 0;
   screen(`<div class="menuwrap"><div class="logo"><h1>THE<br>PASSENGERS</h1><div class="kr">승객들</div><div class="tag">${s.madeBy.toUpperCase()}</div>${save.best ? `<div class="tag">${s.best}: ${save.best}</div>` : ''}</div><div class="menu">
-    ${canCont ? btn('bCont', `${s.cont} · ${s.level} ${saved.level}`, 'main') : ''}
+    ${canCont ? btn('bCont', `${s.cont} · ${STAGES[saved.level] && STAGES[saved.level].n ? `${s.level} ${STAGES[saved.level].n}` : (STAGES[saved.level] ? s.zone[STAGES[saved.level].zone] : '')}`, 'main') : ''}
     ${btn('bPlay', s.play, canCont ? '' : 'main')}
     <div class="row">${btn('bNote', s.notebook, 'small')}${btn('bEnd', s.endings, 'small')}</div>
     ${anyEnd ? btn('bNight', save.night ? s.nightOn : s.nightOff, 'small') : ''}
     <div class="row">${btn('bOpt', s.options, 'small')}${btn('bLang', s.lang, 'small')}</div>
     ${btn('bCred', s.credits, 'small')}</div></div>`);
-  on('bPlay', () => { newRun(); if (save.tut0) run.level = 1; beginPlay(); });
+  on('bPlay', () => { newRun(); beginPlay(); });
   on('bCont', () => { run = saved; beginPlay(); });
   on('bNote', notebookScreen); on('bEnd', endingsScreen); on('bOpt', optionsScreen); on('bCred', creditsScreen);
   on('bLang', () => { save.lang = save.lang === 'it' ? 'en' : 'it'; document.documentElement.lang = save.lang; persist(); menuWorld(); mainMenu(); });
@@ -591,13 +623,13 @@ function beginPlay() {
   audio.init(); screen(''); mode = 'play'; R.fx.fade = 0; R.fx.noise = 0; menuP = null;
   $('hud').classList.remove('hidden');
   if (!coarse && walkZone.requestPointerLock) walkZone.requestPointerLock();
-  fade(true); setTimeout(() => { startLevel(); fade(false); }, 300);
+  fade(true); setTimeout(() => { enterStage(); fade(false); }, 300);
 }
 function pauseMenu() {
   readPanel(false); mode = 'pause'; paused = true; const s = S(); resetJoy(); touch.lookId = null;
   if (locked()) document.exitPointerLock();
   $('hud').classList.add('hidden');
-  screen(`<div class="menu"><div class="logo"><h1 style="font-size:30px">${s.pause}</h1><div class="tag">${s.level} ${run.level} · ${s.score} ${run.score}</div></div>${btn('bRes', s.resume, 'main')}${btn('bOpt2', s.options, 'small')}${btn('bQuit', s.quit, 'small')}</div>`);
+  screen(`<div class="menu"><div class="logo"><h1 style="font-size:30px">${s.pause}</h1><div class="tag">${stage().n ? `${s.level} ${stage().n}` : s.zone[stage().zone]} · ${s.score} ${run.score}</div></div>${btn('bRes', s.resume, 'main')}${btn('bOpt2', s.options, 'small')}${btn('bQuit', s.quit, 'small')}</div>`);
   on('bRes', () => { screen(''); paused = false; mode = 'play'; $('hud').classList.remove('hidden'); if (!coarse && walkZone.requestPointerLock) walkZone.requestPointerLock(); });
   on('bOpt2', () => optionsScreen(true));
   on('bQuit', () => { paused = false; saveRun(); ls = null; mainMenu(); });
@@ -702,4 +734,4 @@ menuWorld();
 requestAnimationFrame(frame);
 if (!save.warned) warnScreen(); else mainMenu();
 // aiuti per i test automatici
-window.__TP = { get mode() { return mode; }, P, get ls() { return ls; }, get run() { return run; }, world, newRun, beginPlay, startLevel, photo, aimed, levelClear, startEnding, blackout, targetsOf };
+window.__TP = { get mode() { return mode; }, P, get ls() { return ls; }, get run() { return run; }, world, newRun, beginPlay, startLevel, enterStage, photo, aimed, levelClear, startEnding, blackout, targetsOf };
